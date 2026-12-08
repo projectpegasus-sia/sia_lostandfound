@@ -20,6 +20,9 @@ The demo uses sample records stored in your browser. It does not send messages o
 
 ## Included
 
+- Site-wide light/dark mode with a header toggle, remembered choice, and system-preference support
+- More visible warm and rose studio lighting, with pause/play and reduced-motion behavior
+
 - Full-width image-led hero with gentle item-scene and ambient-light animation, pause/play control and reduced-motion fallback
 - Catalog filters that survive navigation/reload, saved finds, and item details with multiple-photo thumbnails
 - Student sign-in, registration, password-reset screens and sign-out

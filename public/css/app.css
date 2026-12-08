@@ -3680,3 +3680,541 @@ dialog .btn {
     height: 56px;
   }
 }
+/* Richer studio lighting: two slow, independent light passes, clear of the copy. */
+.hero-ambient-light {
+  inset: -25%;
+  background:
+    radial-gradient(
+      ellipse at 68% 26%,
+      #ffe4a899 0%,
+      #ffba8052 16%,
+      transparent 43%
+    ),
+    linear-gradient(112deg, transparent 40%, #ffecc43d 51%, transparent 63%);
+  mix-blend-mode: screen;
+  animation: studio-key-light 12s ease-in-out infinite alternate;
+  opacity: 0.7;
+}
+.hero-rim-light {
+  position: absolute;
+  inset: -18%;
+  z-index: 1;
+  pointer-events: none;
+  background:
+    radial-gradient(
+      ellipse at 83% 64%,
+      #f0a5d375 0%,
+      #cc6caa38 24%,
+      transparent 47%
+    ),
+    linear-gradient(136deg, transparent 48%, #fac4e22b 61%, transparent 73%);
+  mix-blend-mode: screen;
+  animation: studio-rim-light 17s ease-in-out infinite alternate;
+  will-change: transform, opacity;
+}
+.hero-board[data-motion="paused"] .hero-rim-light {
+  animation-play-state: paused;
+}
+@keyframes studio-key-light {
+  0% {
+    opacity: 0.48;
+    transform: translate(-7%, -2%) rotate(-5deg) scale(1);
+  }
+  55% {
+    opacity: 0.88;
+    transform: translate(3%, 2%) rotate(2deg) scale(1.06);
+  }
+  100% {
+    opacity: 0.62;
+    transform: translate(8%, -1%) rotate(5deg) scale(1.03);
+  }
+}
+@keyframes studio-rim-light {
+  from {
+    opacity: 0.35;
+    transform: translate(6%, 2%) scale(0.98);
+  }
+  to {
+    opacity: 0.74;
+    transform: translate(-5%, -3%) scale(1.08);
+  }
+}
+/* Interior-page hierarchy and reusable surfaces. */
+.theme-toggle {
+  flex-shrink: 0;
+}
+.page-heading {
+  padding: 26px 28px;
+  border: 1px solid #e9dfe9;
+  border-radius: 20px;
+  background: linear-gradient(110deg, #fbf6fa, #f6f6fa 72%, #eff5ef);
+  position: relative;
+  overflow: hidden;
+}
+.page-heading h1 {
+  font-size: clamp(29px, 3vw, 40px);
+}
+.page-heading p {
+  max-width: 590px;
+}
+.catalog-tools {
+  padding: 22px 24px 8px;
+  background: #faf8fc;
+  border: 1px solid var(--line);
+  border-radius: 17px;
+  margin-bottom: 26px;
+}
+.catalog-tools .chips {
+  margin-bottom: 15px;
+}
+.catalog-tools .results-toolbar {
+  margin-bottom: 12px;
+}
+.item-card {
+  box-shadow: 0 2px 8px #3b223504;
+  transition:
+    border-color 180ms,
+    box-shadow 180ms;
+}
+.item-card:hover {
+  border-color: #d4b8cb;
+  box-shadow: 0 8px 24px #4f234b0c;
+}
+.detail-copy {
+  padding: 26px 28px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: linear-gradient(155deg, #fff, #fbf8fc);
+}
+.detail-copy .notice {
+  margin-bottom: 0;
+}
+.guidance {
+  border: 1px solid #e9e0ed;
+  background: linear-gradient(145deg, #f6eef6, #f6f7f3);
+}
+.workspace-content > .record-list .panel {
+  border-left: 3px solid #ddc5d6;
+}
+.inventory-tools {
+  padding: 20px 22px 4px;
+  border: 1px solid var(--line);
+  border-radius: 15px;
+  background: #faf8fc;
+  margin-bottom: 20px;
+}
+.table-wrap table tbody tr {
+  transition: background 150ms;
+}
+.table-wrap table tbody tr:hover {
+  background: #fcf7fb;
+}
+.record-icon {
+  border: 1px solid #e8d7e3;
+}
+.auth-card {
+  border-top: 3px solid var(--brand);
+}
+/* Dark theme: preserve product images, retheme every application surface. */
+:root[data-theme="dark"] {
+  --brand: #f2a6c8;
+  --brand-dark: #df8eb5;
+  --ink: #f4eef4;
+  --muted: #bbaec3;
+  --surface: #282330;
+  --line: #463b50;
+  --mint: #243a31;
+  --accent: #dbe7a5;
+  --danger: #ffa6b7;
+  background: #17131d;
+  color: #f4eef4;
+  color-scheme: dark;
+}
+[data-theme="dark"] body {
+  background: #17131d;
+  color: var(--ink);
+}
+[data-theme="dark"] .site-header {
+  background: #1d1723f7;
+  border-color: var(--line);
+}
+[data-theme="dark"] .site-header.scrolled {
+  box-shadow: 0 6px 24px #00000028;
+}
+[data-theme="dark"] .nav-links {
+  background: #1d1723;
+}
+[data-theme="dark"] .site-footer {
+  background: #17131d;
+}
+[data-theme="dark"] .demo-banner {
+  background: #302039;
+  color: #e8cbed;
+}
+[data-theme="dark"] .skip-link {
+  background: #2d2335;
+  color: var(--ink);
+}
+[data-theme="dark"] .panel,
+[data-theme="dark"] .item-card,
+[data-theme="dark"] dialog,
+[data-theme="dark"] .photo-thumbnail {
+  background: #211b28;
+  border-color: var(--line);
+  color: var(--ink);
+}
+[data-theme="dark"] .page-heading {
+  background: linear-gradient(115deg, #302032, #251d2e 70%, #20322c);
+  border-color: #4b354b;
+}
+[data-theme="dark"] .catalog-tools,
+[data-theme="dark"] .inventory-tools {
+  background: #211b28;
+  border-color: var(--line);
+}
+[data-theme="dark"] .detail-copy {
+  background: linear-gradient(145deg, #281e2e, #211b28);
+  border-color: var(--line);
+}
+[data-theme="dark"] .guidance {
+  background: linear-gradient(145deg, #302234, #242d28);
+  border-color: #4a394d;
+}
+[data-theme="dark"] .btn {
+  background: #a33262;
+  color: #fff;
+  border-color: #a33262;
+}
+[data-theme="dark"] .btn:hover {
+  background: #8c2853;
+  border-color: #b74a78;
+  box-shadow: 0 5px 17px #0000002b;
+}
+[data-theme="dark"] .btn.secondary {
+  background: #2a2232;
+  border-color: #5b4965;
+  color: var(--ink);
+}
+[data-theme="dark"] .btn.secondary:hover {
+  background: #382b41;
+}
+[data-theme="dark"] .btn.ghost {
+  background: transparent;
+  color: var(--ink);
+  border-color: transparent;
+}
+[data-theme="dark"] .btn.ghost:hover {
+  background: #32263c;
+}
+[data-theme="dark"] .btn.danger {
+  background: #a02d4f;
+  border-color: #a02d4f;
+  color: white;
+}
+[data-theme="dark"] .btn.light {
+  background: #f4e8f0;
+  color: #6c2148;
+  border-color: #f4e8f0;
+}
+[data-theme="dark"] .icon-btn {
+  background: #292131;
+  border-color: #50405a;
+  color: #e9ddeb;
+}
+[data-theme="dark"] .icon-btn:hover,
+[data-theme="dark"] .icon-btn.selected {
+  background: #4a2a41;
+  border-color: #ac668e;
+  color: #ffd8eb;
+}
+[data-theme="dark"] .chip {
+  background: #2b2233;
+  border-color: #51405b;
+  color: #d8c9df;
+}
+[data-theme="dark"] .chip.active,
+[data-theme="dark"] .chip:hover {
+  background: #96355f;
+  border-color: #b95080;
+  color: #fff;
+}
+[data-theme="dark"] input:not([type="checkbox"]):not([type="file"]),
+[data-theme="dark"] select,
+[data-theme="dark"] textarea {
+  background: #1c1623;
+  border-color: #65516f;
+  color: #f4eef4;
+}
+[data-theme="dark"] input::placeholder,
+[data-theme="dark"] textarea::placeholder {
+  color: #ac9ab6;
+}
+[data-theme="dark"] input:hover,
+[data-theme="dark"] select:hover,
+[data-theme="dark"] textarea:hover {
+  border-color: #9b78aa;
+}
+[data-theme="dark"] [aria-invalid="true"] {
+  border-color: #f49eb5 !important;
+  background: #3c1f30 !important;
+}
+[data-theme="dark"] .password-toggle {
+  color: #f4b5d1;
+  background: transparent;
+}
+[data-theme="dark"] .password-toggle:hover {
+  background: #3b2a43;
+}
+[data-theme="dark"] .badge {
+  background: #273e2d;
+  color: #c1e4b9;
+}
+[data-theme="dark"] .badge.pending {
+  background: #493820;
+  color: #f0d18c;
+}
+[data-theme="dark"] .badge.rejected,
+[data-theme="dark"] .badge.cancelled {
+  background: #4b2638;
+  color: #ffc0d2;
+}
+[data-theme="dark"] .badge.read {
+  background: #342a3e;
+  color: #d1c1d9;
+}
+[data-theme="dark"] .empty-state {
+  background: #211a29;
+  border-color: #66516f;
+}
+[data-theme="dark"] .trust-band {
+  background: #211927;
+  border-color: var(--line);
+}
+[data-theme="dark"] .how-section {
+  background: linear-gradient(135deg, #281c2f, #1c2a24);
+  border-color: var(--line);
+}
+[data-theme="dark"] .step-icon,
+[data-theme="dark"] .record-icon {
+  background: #40283c;
+  color: #f6b2d1;
+  border-color: #63405b;
+}
+[data-theme="dark"] .cta-band {
+  background: linear-gradient(115deg, #6f2043, #421632);
+  border: 1px solid #91436a;
+}
+[data-theme="dark"] .cta-band h2 {
+  color: #fff;
+}
+[data-theme="dark"] .cta-band p {
+  color: #ecd5e3;
+}
+[data-theme="dark"] .notice {
+  background: #33243d;
+  border-color: #5c416a;
+  color: #e3cce9;
+}
+[data-theme="dark"] .notice.success,
+[data-theme="dark"] .form-status.success {
+  background: #203c2d;
+  border-color: #3d694c;
+  color: #c5e8bd;
+}
+[data-theme="dark"] .form-status.error {
+  background: #432235;
+  border-color: #85425f;
+  color: #ffd1df;
+}
+[data-theme="dark"] .workspace-nav > a.active,
+[data-theme="dark"] .workspace-nav > a:hover {
+  background: #42283d;
+  color: #ffc4df;
+}
+[data-theme="dark"] .nav-help {
+  background: #2c2234;
+}
+[data-theme="dark"] .staff-nav {
+  background: linear-gradient(155deg, #592039, #321b31);
+}
+[data-theme="dark"] .staff-nav > a {
+  color: #f0d9e8;
+}
+[data-theme="dark"] .staff-nav > a.active,
+[data-theme="dark"] .staff-nav > a:hover {
+  background: #ffffff1c;
+  color: #fff;
+}
+[data-theme="dark"] .auth-intro {
+  background: linear-gradient(145deg, #35243b, #26332b);
+}
+[data-theme="dark"] .auth-intro .campus-note {
+  background: #46344f;
+  color: #eadbed;
+}
+[data-theme="dark"] .auth-card {
+  border-color: #b65583;
+}
+[data-theme="dark"] .upload-box {
+  background: #292030;
+  border-color: #886596;
+}
+[data-theme="dark"] .review-card {
+  border-color: var(--line);
+}
+[data-theme="dark"] .record-row:hover,
+[data-theme="dark"] .table-wrap table tbody tr:hover {
+  background: #2c2034;
+}
+[data-theme="dark"] .notification.unread {
+  background: #2c1f32;
+  border-left-color: #efa3c7;
+}
+[data-theme="dark"] .reference {
+  background: #302039;
+  border-color: #936f9f;
+}
+[data-theme="dark"] .reference strong {
+  color: #f5b7d3;
+}
+[data-theme="dark"] .pickup-notice {
+  background: #243d2c;
+  color: #d5eacb;
+}
+[data-theme="dark"] .claim-timeline > .complete {
+  color: #b7d9a7;
+}
+[data-theme="dark"] .wizard-steps .current b {
+  background: #a33262;
+  color: #fff;
+}
+[data-theme="dark"] .wizard-steps .complete b {
+  background: #2b4832;
+  color: #c7e9bc;
+}
+[data-theme="dark"] .success-mark {
+  background: #2b4832;
+  color: #c7e9bc;
+}
+[data-theme="dark"] .profile-avatar {
+  background: #96355f;
+  border-color: #4e2d43;
+  color: #fff;
+}
+[data-theme="dark"] th {
+  background: #2b2133;
+  color: #cbbbd5;
+  border-color: var(--line);
+}
+[data-theme="dark"] .no-image {
+  background: #2b2332;
+  color: #c3b3cd;
+}
+[data-theme="dark"] .photo-thumbnail[aria-pressed="true"] {
+  background: #472a41;
+  border-color: #f2a6c8;
+}
+[data-theme="dark"] .toast {
+  background: #eaddec;
+  color: #2b1830;
+  border: 1px solid #b997c8;
+}
+[data-theme="dark"] dialog::backdrop {
+  background: #08050dcc;
+}
+/* Keep the hero's intentional lighting and action colors in both themes. */
+[data-theme="dark"] .hero .actions .btn:first-child {
+  background: #e0edaa;
+  color: #25351d;
+  border-color: #e0edaa;
+}
+[data-theme="dark"] .hero .actions .btn:first-child:hover {
+  background: #eef7ca;
+}
+[data-theme="dark"] .hero .actions .btn.secondary {
+  background: #3b152b85;
+  color: #fff;
+  border-color: #ffffffb8;
+}
+[data-theme="dark"] .scene-ticket {
+  color: #641a3b;
+}
+[data-theme="dark"] .motion-toggle {
+  color: #fff;
+}
+[data-theme="dark"] .hero .campus-note {
+  color: #f1e0e9;
+}
+[data-theme="dark"] .hero p {
+  color: #f2e5ec;
+}
+@media (max-width: 1050px) and (min-width: 761px) {
+  .header-inner {
+    gap: 18px;
+  }
+  .nav-links {
+    gap: 19px;
+  }
+  .header-actions {
+    gap: 8px;
+  }
+  .header-actions .btn {
+    padding-inline: 12px;
+  }
+  .brand small {
+    display: none;
+  }
+}
+@media (max-width: 760px) {
+  .page-heading {
+    padding: 23px 21px;
+  }
+  .catalog-tools {
+    padding: 17px 14px 4px;
+  }
+  .inventory-tools {
+    padding: 16px 14px 2px;
+  }
+  .detail-copy {
+    padding: 23px 21px;
+  }
+  .header-actions {
+    gap: 7px;
+  }
+  .theme-toggle .icon {
+    width: 18px;
+    height: 18px;
+  }
+  .hero-ambient-light {
+    animation-duration: 15s;
+  }
+  .hero-rim-light {
+    animation-duration: 20s;
+  }
+  [data-theme="dark"] .auth-intro {
+    background: none;
+  }
+  [data-theme="dark"] .staff-nav {
+    background: none;
+  }
+  [data-theme="dark"] .staff-nav > a {
+    color: #d8c9df;
+  }
+  [data-theme="dark"] .staff-nav > a.active {
+    background: #96355f;
+    color: #fff;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-ambient-light {
+    animation: none !important;
+    transform: none !important;
+    opacity: 0.48;
+  }
+  .hero-rim-light {
+    animation: none !important;
+    transform: none !important;
+    opacity: 0.3;
+    will-change: auto;
+  }
+}

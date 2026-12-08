@@ -34,6 +34,18 @@ Without `?demo=1`, `public/js/api.js` calls the existing same-origin `/api/publi
 
 ## Design concept
 
+### Light and dark themes
+
+The header's moon/sun button switches the entire front end between light and dark modes. The first visit follows the system color preference; an explicit choice is stored under `pup-spot-theme`, restored before the stylesheet paints, and synchronized between tabs. If browser storage is unavailable, switching still works for the current page. Theme changes preserve forms, navigation, and scroll position.
+
+Dark mode uses a plum-black base (`#17131d`), layered panels (`#211b28` / `#282330`), pale text (`#f4eef4`), softer secondary text (`#bbaec3`), and pink brand accents (`#f2a6c8`). Primary buttons retain a darker maroon fill for white-text contrast. Product photographs retain their original colors. Forms, validation messages, status badges, dialogs, student navigation, staff tables, empty states and notifications each have explicit dark treatments.
+
+### Richer lighting and interior pages
+
+The hero has two independent light layers: a warm key light with a 12-second cycle and a rose rim light with a 17-second cycle. Their movement and opacity are deliberately visible over the objects, while the copy remains under its steady contrast gradient. Pause/play stops the scene and both light layers together; reduced-motion settings make all lighting static, and offscreen/hidden-tab pausing remains in effect.
+
+Catalog tools and staff search sit in defined panels. Account-page headings use coordinated subtle backgrounds, item cards have clearer borders and hover depth, detail copy has its own reading surface, and form guidance panels share the same visual system. These are presentation changes; data and backend behavior are unchanged.
+
 The implementation applies the installed `figma-prototype-pro` workflow (concept, tokens, interaction map, and QA), along with frontend-design, image-generation, PDF review, and Playwright guidance.
 
 PUP-SPOT is a friendly campus recovery desk: recognizable everyday belongings, a calm directory, and carefully separated student and staff workspaces. Tone: warm, clear, trustworthy; never corporate stock imagery.

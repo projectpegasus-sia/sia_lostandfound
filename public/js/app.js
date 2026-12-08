@@ -16,7 +16,7 @@ const icon = (n) =>
   `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">${{ search: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/>', arrow: '<path d="M4 12h16m-6-6 6 6-6 6"/>', pin: '<path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/>', shield: '<path d="m12 3 8 3v6c0 5-8 9-8 9s-8-4-8-9V6Z"/><path d="m8 12 3 3 5-6"/>', heart: '<path d="M20.5 5.5a5 5 0 0 0-7 0L12 7l-1.5-1.5a5 5 0 0 0-7 7L12 21l8.5-8.5a5 5 0 0 0 0-7Z"/>', check: '<path d="m5 12 4 4L19 6"/>', box: '<path d="m12 3 9 5-9 5-9-5 9-5Zm-9 5v10l9 5 9-5V8M12 13v10"/>', menu: '<path d="M4 6h16M4 12h16M4 18h16"/>', clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', user: '<circle cx="12" cy="8" r="4"/><path d="M4 22v-3a8 8 0 0 1 16 0v3"/>' }[n] || '<circle cx="12" cy="12" r="8"/>'}</svg>`;
 const brand = `<a class="brand" href="#home" aria-label="PUP-SPOT home"><img src="assets/spot-mark.svg" alt=""><span><b>PUP-SPOT</b><small>Campus lost & found</small></span></a>`;
 document.querySelector("#header").innerHTML =
-  `<div class="container header-inner">${brand}<nav class="nav-links" id="navigation" aria-label="Main navigation"><a href="#catalog" class="active">Found items</a><a href="#how">How it works</a><a href="#saved">Saved finds</a></nav><div class="header-actions"><a class="btn ghost" href="#login">Sign in</a><a class="btn" href="#report">Report an item ${icon("arrow")}</a><button class="icon-btn mobile-toggle" aria-label="Open navigation" aria-expanded="false" aria-controls="navigation">${icon("menu")}</button></div></div>`;
+  `<div class="container header-inner">${brand}<nav class="nav-links" id="navigation" aria-label="Main navigation"><a href="#catalog" class="active">Found items</a><a href="#how">How it works</a><a href="#saved">Saved finds</a></nav><div class="header-actions"><a class="btn ghost" href="#login">Sign in</a><a class="btn" href="#report">Report an item ${icon("arrow")}</a><button type="button" class="icon-btn theme-toggle" data-theme-toggle aria-label="Switch to dark mode" aria-pressed="false"></button><button class="icon-btn mobile-toggle" aria-label="Open navigation" aria-expanded="false" aria-controls="navigation">${icon("menu")}</button></div></div>`;
 document.querySelector("#footer").innerHTML =
   `<div class="container footer-inner">${brand}<p>A little community. A lot of happy reunions.</p><div class="footer-links"><a href="#how">How it works</a><a href="#staff-login">Campus desk ${icon("arrow")}</a></div></div>`;
 function landing() {
@@ -75,7 +75,7 @@ function activeRoute(url) {
 function header() {
   const isStaff = routeParts().path.startsWith("staff") && admin;
   $("#header").innerHTML =
-    `<div class="container header-inner">${brand}<nav class="nav-links" id="navigation" aria-label="Main navigation">${isStaff ? '<a href="#staff">Campus desk</a><a href="#staff/registrations">Registration review</a>' : '<a href="#catalog">Found items</a><a href="#how">How it works</a><a href="#saved">Saved finds</a>'}</nav><div class="header-actions">${isStaff ? `<span class="account-label">${esc(admin.name)}</span><button class="btn ghost" data-signout="admin">Sign out</button>` : student ? `<a class="icon-btn" href="#notifications" aria-label="Notifications">${icon("clock")}</a><a class="btn ghost" href="#profile">${esc(student.full_name.split(" ")[0])}</a><a class="btn" href="#report">Report an item ${icon("arrow")}</a>` : '<a class="btn ghost" href="#login">Sign in</a><a class="btn" href="#report">Report an item ' + icon("arrow") + "</a>"}<button class="icon-btn mobile-toggle" aria-label="Open navigation" aria-expanded="false" aria-controls="navigation">${icon("menu")}</button></div></div>`;
+    `<div class="container header-inner">${brand}<nav class="nav-links" id="navigation" aria-label="Main navigation">${isStaff ? '<a href="#staff">Campus desk</a><a href="#staff/registrations">Registration review</a>' : '<a href="#catalog">Found items</a><a href="#how">How it works</a><a href="#saved">Saved finds</a>'}</nav><div class="header-actions">${isStaff ? `<span class="account-label">${esc(admin.name)}</span><button class="btn ghost" data-signout="admin">Sign out</button>` : student ? `<a class="icon-btn" href="#notifications" aria-label="Notifications">${icon("clock")}</a><a class="btn ghost" href="#profile">${esc(student.full_name.split(" ")[0])}</a><a class="btn" href="#report">Report an item ${icon("arrow")}</a>` : '<a class="btn ghost" href="#login">Sign in</a><a class="btn" href="#report">Report an item ' + icon("arrow") + "</a>"}<button type="button" class="icon-btn theme-toggle" data-theme-toggle aria-label="Switch to dark mode" aria-pressed="false"></button><button class="icon-btn mobile-toggle" aria-label="Open navigation" aria-expanded="false" aria-controls="navigation">${icon("menu")}</button></div></div>`;
   $(".mobile-toggle").onclick = (e) => {
     const button = e.currentTarget;
     const open = button.getAttribute("aria-expanded") !== "true";
@@ -90,6 +90,7 @@ function header() {
       ? '<a href="#profile">My profile</a><a href="#reports">My lost reports</a><a href="#claims">My claims</a>'
       : '<a href="#login">Sign in</a><a href="#register">Create an account</a>';
   $("#navigation").append(mobileLinks);
+  document.dispatchEvent(new Event("pup:theme-controls"));
   document.querySelectorAll("#navigation a").forEach((a) => {
     const active = activeRoute(a.hash.slice(1));
     a.classList.toggle("active", active);
@@ -1142,7 +1143,7 @@ function motion() {
 async function enhanceLanding() {
   const board = $(".hero-board");
   if (board) {
-    board.innerHTML = `<div class="hero-scene"><img class="hero-scene-image" src="assets/campus-still-life.png" alt="Sage bottle, leather wallet, headphones, notebook and keys arranged on maroon display platforms" width="1536" height="1024" fetchpriority="high"><div class="hero-ambient-light" aria-hidden="true"></div><span class="scene-label">Little things. Real stories.</span><span class="scene-ticket">${icon("shield")} Kept safe. Until it’s yours again.</span></div>`;
+    board.innerHTML = `<div class="hero-scene"><img class="hero-scene-image" src="assets/campus-still-life.png" alt="Sage bottle, leather wallet, headphones, notebook and keys arranged on maroon display platforms" width="1536" height="1024" fetchpriority="high"><div class="hero-ambient-light" aria-hidden="true"></div><div class="hero-rim-light" aria-hidden="true"></div><span class="scene-label">Little things. Real stories.</span><span class="scene-ticket">${icon("shield")} Kept safe. Until it’s yours again.</span></div>`;
     board.classList.add("rich-board");
     board.classList.remove("fade-in");
   }

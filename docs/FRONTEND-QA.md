@@ -45,6 +45,16 @@ Fixes and improvements in this pass:
 - Staff inventory supports search, status filtering, an empty-result state and reset.
 - The new URL persistence initially collided with a local variable named `location`; the targeted return/reload test caught it, and the variable was renamed before delivery.
 
+## Lighting animation checks
+
+The richer-lighting pass checks independent warm key-light and rose rim-light animation, confirms that the pause control also pauses the new layer, and verifies a static reduced-motion fallback. The hero keeps its text and action area under a steady contrast gradient. Seven updated dark-mode screenshots were captured, including the hero lighting and desktop/mobile catalog, report and staff inventory views. Real-device frame-rate profiling remains unverified.
+
+## Dark-mode checks
+
+The theme/lighting suite passed 26 checks, including system preference on first visit, explicit light/dark choices, reload persistence, keyboard use, route persistence, cross-tab synchronization and a reachable theme control at 1440, 1024, 768, 390 and 320 pixels.
+
+Automated axe-core A/AA scans returned zero violations for 15 page types in each theme (30 page/theme combinations). Separate scans also passed for a dark confirmation dialog and a dark form showing required-field errors. The dark catalog, report form and staff inventory were checked for overflow at 320px. These automated checks are not a full accessibility or assistive-technology certification.
+
 ## Original implementation fixes
 
 - Search icon overlapped placeholder text because a general input selector had higher specificity. Search padding now wins explicitly.
