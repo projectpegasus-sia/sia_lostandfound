@@ -33,6 +33,7 @@ import sys
 import threading
 from collections import OrderedDict
 from datetime import date
+from html import escape
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import numpy as np
@@ -276,6 +277,44 @@ class SemanticMatchHandler(BaseHTTPRequestHandler):
     model_name = MODEL_NAME
 
     def do_GET(self):
+        if self.path.split("?", 1)[0] == "/":
+            body = f"""<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PUP SPOT | Semantic service</title>
+<style>
+body {{ margin:0; padding:48px 20px; background:#17131d; color:#f4eef4;
+font:16px/1.6 system-ui,sans-serif; }}
+main {{ max-width:650px; margin:5vh auto; padding:32px; border:1px solid #59435b;
+border-radius:24px; background:#282030; }}
+h1 {{ line-height:1.2; font-size:clamp(28px,5vw,40px); }}
+.status {{ color:#dbe7a5; font-weight:700; }}
+p, dd {{ overflow-wrap:anywhere; }}
+dt {{ color:#c9b9d0; }} dd {{ margin:0 0 16px; }}
+nav {{ display:flex; flex-wrap:wrap; gap:12px; margin-top:28px; }}
+a {{ display:inline-block; padding:12px 18px; border:1px solid #f2a6c8;
+border-radius:10px; color:#f2a6c8; text-decoration:none; font-weight:600; }}
+a:hover {{ background:#432a40; }} a:focus-visible {{ outline:3px solid #dbe7a5; outline-offset:4px; }}
+</style></head><body><main>
+<p class="status">Service ready</p><h1>PUP SPOT<br>Semantic matching</h1>
+<p>The matching model is loaded and ready to score lost reports against found items.</p>
+<dl><dt>Model</dt><dd>{escape(self.model_name)}</dd>
+<dt>Embedding dimensions</dt><dd>{self.matcher.store.dimensions}</dd>
+<dt>API endpoints</dt><dd>GET /health<br>POST /score</dd></dl>
+<p>This page shows the matching service status. The website runs separately;
+its demo uses sample matching suggestions.</p>
+<nav aria-label="Service links"><a href="/health">View health response</a>
+<a href="http://127.0.0.1:4173/app.html?demo=1#home">Open local website preview</a></nav>
+</main></body></html>""".encode("utf-8")
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Content-Length", str(len(body)))
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("X-Content-Type-Options", "nosniff")
+            self.end_headers()
+            self.wfile.write(body)
+            return
+
         if self.path == "/health":
             self._send_json(
                 200,

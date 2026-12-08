@@ -47,6 +47,9 @@ matching write returns HTTP 503 instead of using a rule-based score.
 
 ## Endpoints
 
+`GET /` opens a browser-friendly status page with the loaded model, embedding
+dimensions, health endpoint, and a link to the separate local website preview.
+
 `GET /health`
 
 ```json
