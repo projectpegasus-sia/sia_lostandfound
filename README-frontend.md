@@ -32,6 +32,7 @@ The demo uses sample records stored in your browser. It does not send messages o
 - Notifications and profile editing
 - Separate staff desk, searchable inventory with status filters, inventory forms, claim review and student registration review
 - Super Administrator settings for the existing TextBee and EmailJS integrations, with source indicators, explicit override clearing and masked-key handling
+- Super Administrator **Admin accounts** page with search, role filters, account details, creation, name/role/password editing and confirmed deletion
 - Responsive layouts, keyboard navigation and explicit loading/error/empty/success states
 
 The default item layout accepts new titles, categories, photos and statuses. The starter photos are sample content, not fixed records.
@@ -41,5 +42,7 @@ The default item layout accepts new titles, categories, photos and statuses. The
 Open `/app.html` without `?demo=1` only when serving the full repository through its PHP application. The front end then uses the existing same-origin APIs. This standalone front-end archive includes no PHP/database implementation. See the main repository README for backend setup.
 
 Settings uses the existing `GET /api/admin/settings` and `PATCH /api/admin/settings` endpoints and requires a real `super_admin` account. Only edited fields are submitted. Blank key fields retain existing keys; clearing a saved override submits `null` and may restore the server environment value. Demo mode stores only a masked configured state for keys and never contacts providers. Real database writes and message delivery still require verification in the team's configured PHP environment.
+
+Admin accounts uses the existing `/api/admin/admins` list/delete, `/api/admin/admins/add` creation and `/api/admin/admins/update/{id}` update endpoints. Sign in as `superadmin` in the local demo and select **Admin accounts**. Blank edit passwords retain the existing password; passwords are never displayed. Your own account and the last Super Administrator are protected from deletion and role removal. Demo account changes persist as sample records, but entered passwords are not stored and newly created demo accounts cannot sign in. Real account access remains enforced by the existing backend.
 
 See `docs/UI-IMPLEMENTATION.md` for the design system and interaction map, and `docs/FRONTEND-QA.md` for checks and verification limits.

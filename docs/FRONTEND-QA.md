@@ -74,6 +74,12 @@ The settings-specific browser suite passed 26 checks covering all six supported 
 
 A separate 13-check suite mocked the existing API in non-demo mode. It verified GET/PATCH paths, the nested settings payload, omitted unchanged values, explicit replacement and null clearing, backend 403 handling, and recoverable 503 failures. These are contract tests; they do not establish actual database writes or provider delivery. Existing PHP settings code was inspected and left unchanged.
 
+## Administrator account verification
+
+The account browser suite passed 47 checks: Super Administrator navigation and role restrictions, search/filters and empty states, creation validation, view/edit/delete flows, no-op saves, password omission and demo storage, reload persistence, own-account protection and not-found handling. List, detail, create and edit screens passed axe-core A/AA scans in both themes and fit 390px and 320px without horizontal overflow.
+
+Another 12 mocked non-demo API checks passed for the existing list/create/update/delete endpoints, exact request payloads, duplicate-name errors, password replacement, failed save/delete retries, own-name header refresh and blocked staff access. These tests did not create, edit or delete real backend accounts. Database-backed CRUD remains unverified in the team's configured PHP environment.
+
 ## Not verified
 
 - Real PHP/PostgreSQL authentication, authorization, writes, matching scores, account approval and image storage. No backend files were changed for this assignment.

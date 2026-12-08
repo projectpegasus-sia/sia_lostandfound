@@ -85,7 +85,7 @@ function header() {
   const mobileLinks = document.createElement("div");
   mobileLinks.className = "mobile-account";
   mobileLinks.innerHTML = isStaff
-        ? `${admin.role === "super_admin" ? '<a href="#staff/settings">Settings</a>' : ''}<button class="btn ghost" data-signout="admin">Sign out of campus desk</button>`
+    ? `${admin.role === "super_admin" ? '<a href="#staff/accounts">Admin accounts</a><a href="#staff/settings">Settings</a>' : ""}<button class="btn ghost" data-signout="admin">Sign out of campus desk</button>`
     : student
       ? '<a href="#profile">My profile</a><a href="#reports">My lost reports</a><a href="#claims">My claims</a>'
       : '<a href="#login">Sign in</a><a href="#register">Create an account</a>';
@@ -827,7 +827,10 @@ function staffNav() {
         ["staff/claims", "Ownership claims", "shield"],
         ["staff/registrations", "Registration review", "user"],
         ...(admin?.role === "super_admin"
-          ? [["staff/settings", "Settings", "settings"]]
+          ? [
+              ["staff/accounts", "Admin accounts", "user"],
+              ["staff/settings", "Settings", "settings"],
+            ]
           : []),
       ]
   )
@@ -844,6 +847,195 @@ async function requireStaff() {
   go("staff-login");
   return false;
 }
+
+const adminRoles = [
+  {
+    value: "admin",
+    label: "Administrator",
+    copy: "Manages found items and ownership claims.",
+  },
+  {
+    value: "ac_reviewer",
+    label: "Account reviewer",
+    copy: "Reviews student registrations.",
+  },
+  {
+    value: "super_admin",
+    label: "Super Administrator",
+    copy: "Manages staff accounts, settings and campus records.",
+  },
+];
+const adminRoleLabel = (role) =>
+  adminRoles.find((x) => x.value === role)?.label || role;
+async function staffAccountsPage(id = "") {
+  if (admin.role !== "super_admin") {
+    workspace(
+      heading(
+        "Admin accounts",
+        "Staff account management is restricted to Super Administrators.",
+      ) +
+        empty(
+          "Super Administrator access required.",
+          "Your current role cannot manage administrator accounts.",
+          '<a class="btn secondary" href="#staff">Back to campus desk</a>',
+        ),
+      true,
+    );
+    return;
+  }
+  const records = await api("admin/admins");
+  if (!Array.isArray(records))
+    throw Error("Administrator accounts could not be loaded.");
+  const own = (record) => String(record.admin_id) === String(admin.admin_id);
+  const lastSuper = (record) =>
+    record.role === "super_admin" &&
+    records.filter((x) => x.role === "super_admin").length <= 1;
+  const deleteButton = (record) =>
+    `<button class="btn danger" data-delete-admin="${esc(record.admin_id)}" ${own(record) || lastSuper(record) ? 'disabled title="Your account and the last Super Administrator cannot be deleted"' : ""}>Delete account</button>`;
+  const bindDelete = () => {
+    main.querySelectorAll("[data-delete-admin]").forEach((button) => {
+      button.onclick = () => {
+        const record = records.find(
+          (x) => String(x.admin_id) === button.dataset.deleteAdmin,
+        );
+        if (!record || own(record) || lastSuper(record)) return;
+        confirmDialog(
+          "Delete administrator account?",
+          `Delete ${record.name} (${adminRoleLabel(record.role)})? This permanently removes the staff account.`,
+          "Delete account",
+          async () => {
+            await api(`admin/admins/${record.admin_id}`, { method: "DELETE" });
+            go("staff/accounts");
+            if (!id) await renderRoute();
+            toast("Administrator account deleted.");
+          },
+        );
+      };
+    });
+  };
+  if (id) {
+    const creating = id === "new";
+    const record = creating
+      ? { name: "", role: "admin" }
+      : records.find((x) => String(x.admin_id) === id);
+    if (!record) {
+      workspace(
+        heading("Admin accounts", "Account details") +
+          empty(
+            "Account not found.",
+            "This account may have been removed.",
+            '<a class="btn secondary" href="#staff/accounts">Back to accounts</a>',
+          ),
+        true,
+      );
+      return;
+    }
+    const editing = creating || routeParts().params.get("edit") === "1";
+    const back =
+      '<a class="text-link" href="#staff/accounts">← All admin accounts</a>';
+    if (!editing) {
+      workspace(
+        back +
+          heading(
+            record.name,
+            adminRoleLabel(record.role),
+            `<a class="btn" href="#staff/accounts/${esc(id)}?edit=1">Edit account ${icon("arrow")}</a>`,
+          ) +
+          `<section class="panel"><h2>Account details</h2><dl class="account-facts"><div><dt>Account ID</dt><dd>${esc(record.admin_id)}</dd></div><div><dt>Staff name</dt><dd>${esc(record.name)}${own(record) ? " · Your account" : ""}</dd></div><div><dt>Role</dt><dd>${esc(adminRoleLabel(record.role))}</dd></div><div><dt>Created</dt><dd>${formatDate(record.created_at)}</dd></div></dl><p class="muted">${esc(adminRoles.find((x) => x.value === record.role)?.copy || "")}</p><p class="muted">Passwords are never displayed. Use Edit account to set a replacement.</p><div class="form-actions">${deleteButton(record)}</div>${own(record) || lastSuper(record) ? '<p class="muted">Your account and the last Super Administrator are protected from deletion.</p>' : ""}</section>`,
+        true,
+      );
+      bindDelete();
+      return;
+    }
+    const roleLocked = !creating && (own(record) || lastSuper(record));
+    workspace(
+      back +
+        heading(
+          creating ? "Create admin account" : "Edit admin account",
+          creating
+            ? "Give a campus colleague the access they need."
+            : `Update ${record.name}’s staff access.`,
+        ) +
+        `${DEMO ? '<div class="notice">Local demo: account changes use sample records. Passwords are not stored, and newly created demo accounts cannot sign in. Use the supplied demo sign-ins.</div>' : ""}<div class="form-with-aside"><form id="admin-account-form" class="panel">${field("name", "Staff name", "text", record.name, 'required autocomplete="off"')}${selectField("role", "Account role", adminRoles.map((x) => `<option value="${x.value}" ${record.role === x.value ? "selected" : ""}>${x.label}</option>`).join(""), roleLocked ? "disabled" : "required")}${roleLocked ? '<p class="muted">Your Super Administrator role and the last Super Administrator role cannot be removed.</p>' : ""}${field("password", creating ? "Password" : "New password (optional)", "password", "", `${creating ? "required" : ""} minlength="8" autocomplete="new-password"`)}<p class="muted">${creating ? "Use at least 8 characters." : "Leave the password blank to keep the current password. A replacement must have at least 8 characters."}</p>${statusMessage}<div class="form-actions"><a class="btn secondary" href="#staff/accounts${creating ? "" : "/" + esc(id)}">Cancel</a>${submit(creating ? "Create account" : "Save account")}</div></form><aside class="guidance"><h3>Choose access carefully.</h3>${adminRoles.map((x) => `<h4>${x.label}</h4><p>${x.copy}</p>`).join("")}</aside></div>`,
+      true,
+    );
+    bindForm($("#admin-account-form"), async (data, form) => {
+      const name = String(data.get("name") || "").trim();
+      if (!name) throw Error("Enter a staff name.");
+      const payload = {};
+      if (creating || name !== record.name) payload.name = name;
+      const role = roleLocked ? record.role : data.get("role");
+      if (creating || role !== record.role) payload.role = role;
+      const password = String(data.get("password") || "");
+      if (password) payload.password = password;
+      if (!Object.keys(payload).length) {
+        $(".form-status", form).textContent = "No changes to save.";
+        return;
+      }
+      const result = await api(
+        creating ? "admin/admins/add" : `admin/admins/update/${id}`,
+        { method: creating ? "POST" : "PATCH", body: payload },
+      );
+      form.elements.password.value = "";
+      if (!creating && own(record)) {
+        admin = { ...admin, name };
+        header();
+      }
+      go(`staff/accounts/${result.admin?.admin_id || (creating ? "" : id)}`);
+      toast(
+        creating
+          ? "Administrator account created."
+          : "Administrator account saved.",
+      );
+    });
+    return;
+  }
+  workspace(
+    heading(
+      "Admin accounts",
+      "The people who keep the campus desk running.",
+      '<a class="btn" href="#staff/accounts/new">Create account ' +
+        icon("arrow") +
+        "</a>",
+    ) +
+      `<div class="inventory-tools"><div class="filters"><label class="search">${icon("search")}<input type="search" id="admin-search" aria-label="Search admin accounts" placeholder="Search staff name or account ID"></label><select id="admin-role-filter" aria-label="Filter by admin role"><option value="">Every role</option>${adminRoles.map((x) => `<option value="${x.value}">${x.label}</option>`).join("")}</select></div><p class="results-summary" id="admin-account-count" role="status"></p></div><div id="admin-account-list" class="record-list"></div>`,
+    true,
+  );
+  const filter = () => {
+    const query = $("#admin-search").value.trim().toLowerCase();
+    const role = $("#admin-role-filter").value;
+    const found = records.filter(
+      (x) =>
+        (!role || x.role === role) &&
+        `${x.name} ${x.admin_id}`.toLowerCase().includes(query),
+    );
+    $("#admin-account-count").textContent =
+      `${found.length} ${found.length === 1 ? "account" : "accounts"}`;
+    $("#admin-account-list").innerHTML = found.length
+      ? found
+          .map(
+            (x) =>
+              `<article class="panel admin-account-card"><span class="record-icon">${icon("user")}</span><div class="admin-account-summary"><h2>${esc(x.name)}</h2><p>${esc(adminRoleLabel(x.role))}${own(x) ? " · Your account" : ""}</p><small class="muted">Account #${esc(x.admin_id)} · Created ${formatDate(x.created_at)}</small></div><div class="actions"><a class="btn secondary" href="#staff/accounts/${esc(x.admin_id)}" aria-label="View ${esc(x.name)}">View</a><a class="btn" href="#staff/accounts/${esc(x.admin_id)}?edit=1" aria-label="Edit ${esc(x.name)}">Edit</a></div></article>`,
+          )
+          .join("")
+      : empty(
+          "No admin accounts found.",
+          "Try a different name or role.",
+          '<button class="btn secondary" id="reset-admin-search">Clear filters</button>',
+        );
+    const reset = $("#reset-admin-search");
+    if (reset)
+      reset.onclick = () => {
+        $("#admin-search").value = "";
+        $("#admin-role-filter").value = "";
+        filter();
+      };
+  };
+  $("#admin-search").oninput = filter;
+  $("#admin-role-filter").onchange = filter;
+  filter();
+}
+
 async function staffSettingsPage() {
   if (admin.role !== "super_admin") {
     workspace(
@@ -1023,6 +1215,10 @@ async function staffPage(section = "", id = "") {
   if (!(await requireStaff())) return;
   if (admin.role === "ac_reviewer" && section !== "registrations") {
     go("staff/registrations");
+    return;
+  }
+  if (section === "accounts") {
+    await staffAccountsPage(id);
     return;
   }
   if (section === "settings") {

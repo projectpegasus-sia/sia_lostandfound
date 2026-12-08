@@ -4311,3 +4311,49 @@ dialog .btn {
     gap: 18px;
   }
 }
+
+/* Staff account management shares the campus desk's responsive surfaces. */
+.admin-account-card {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+.admin-account-summary {
+  flex: 1;
+  min-width: 0;
+}
+.admin-account-summary h2 {
+  font-size: 20px;
+  overflow-wrap: anywhere;
+  margin: 0 0 5px;
+}
+.admin-account-summary p {
+  margin: 0 0 5px;
+}
+.account-facts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+}
+.account-facts dt {
+  color: var(--muted);
+  font-size: 13px;
+  margin-bottom: 6px;
+}
+.account-facts dd {
+  margin: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 600px) {
+  .admin-account-card {
+    flex-wrap: wrap;
+    gap: 14px;
+  }
+  .admin-account-card .actions {
+    width: 100%;
+  }
+  .account-facts {
+    grid-template-columns: 1fr;
+  }
+}

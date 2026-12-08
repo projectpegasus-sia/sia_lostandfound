@@ -109,6 +109,12 @@ Original generated assets were created with the built-in image-generation tool:
 
 The brand now uses the user's supplied PUP SPOT logo: `public/assets/pup-spot-logo-original.png` preserves the supplied artwork, while `spot-mark.svg` is a compact vector adaptation of its orbit, pin, target and star for navigation and the favicon. The responsive wordmark uses “PUP SPOT” and “LOST & FOUND,” with theme-aware text colors. Supporting illustrations are original project assets. Generated sample imagery is not evidence of a real recovered item.
 
+## Administrator account management
+
+Super Administrators have an **Admin accounts** navigation entry at `#staff/accounts`, with name/ID search, role filters, account detail views and create/edit forms. Existing GET `/api/admin/admins`, POST `/api/admin/admins/add`, PATCH `/api/admin/admins/update/{id}` and DELETE `/api/admin/admins/{id}` endpoints provide all live data; no backend files were changed. Detail views use the list response because the backend has no individual administrator GET route.
+
+The form submits only edited fields and omits blank replacement passwords. Eight-character minimum passwords match the existing backend. Delete is available in account details and requires confirmation naming the account. Failed saves preserve the form, while failed deletions leave a retryable dialog open. Self-deletion, self-demotion and removing the last Super Administrator are blocked in the interface and remain subject to server enforcement. The local demo provides CRUD fixtures without storing passwords or enabling new demo logins.
+
 ## Super Administrator settings
 
 The campus desk exposes Settings only to `super_admin` accounts, matching the existing server permissions. It configures TextBee's API key/base URL and EmailJS's service ID, template ID, public key and base URL through the existing settings endpoints. Provider cards show configuration sources without implying successful delivery.

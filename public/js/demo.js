@@ -286,7 +286,8 @@ export async function demoRequest(path, { method = "GET", body } = {}) {
       if (!["staff", "reviewer", "superadmin"].includes(data.name))
         fail("Use the demo staff name and password.", 401);
       sessions.admin = {
-        admin_id: 1,
+        admin_id:
+          data.name === "superadmin" ? 1 : data.name === "reviewer" ? 3 : 2,
         name:
           data.name === "superadmin"
             ? "Super Administrator"
@@ -364,6 +365,98 @@ export async function demoRequest(path, { method = "GET", body } = {}) {
     fail("Your account reviewer role cannot access this workspace.", 403);
   if (route === "auth/me")
     return clone(scope === "admin" ? sessions.admin : db.user);
+  if (scope === "admin" && /^(admins)(\/|$)/.test(route)) {
+    if (sessions.admin.role !== "super_admin")
+      fail(
+        "Only a Super Administrator can manage administrator accounts.",
+        403,
+      );
+    db.admins ||= [
+      {
+        admin_id: 1,
+        name: "Super Administrator",
+        role: "super_admin",
+        created_at: "2026-12-01T09:00:00+08:00",
+      },
+      {
+        admin_id: 2,
+        name: "Campus staff",
+        role: "admin",
+        created_at: "2026-12-02T09:00:00+08:00",
+      },
+      {
+        admin_id: 3,
+        name: "Account reviewer",
+        role: "ac_reviewer",
+        created_at: "2026-12-03T09:00:00+08:00",
+      },
+    ];
+    if (route === "admins" && method === "GET") return clone(db.admins);
+    if (
+      (route === "admins/add" && method === "POST") ||
+      (/^admins\/update\/\d+$/.test(route) && method === "PATCH")
+    ) {
+      const creating = method === "POST";
+      const record = creating
+        ? null
+        : db.admins.find((x) => String(x.admin_id) === parts[parts.length - 1]);
+      if (!creating && !record) fail("Administrator not found.", 404);
+      if ((creating || "name" in data) && !String(data.name || "").trim())
+        fail("A staff name is required.");
+      if (
+        data.name &&
+        db.admins.some((x) => x.name === data.name.trim() && x !== record)
+      )
+        fail("An administrator with that name already exists.", 409);
+      if (
+        (creating || "password" in data) &&
+        String(data.password || "").length < 8
+      )
+        fail("The password must be at least 8 characters.");
+      if (
+        (creating || "role" in data) &&
+        !["admin", "ac_reviewer", "super_admin"].includes(data.role)
+      )
+        fail("Choose a valid administrator role.");
+      if (
+        record &&
+        data.role &&
+        data.role !== "super_admin" &&
+        record.role === "super_admin"
+      ) {
+        if (record.admin_id === sessions.admin.admin_id)
+          fail("You cannot remove your own Super Admin role.");
+        if (db.admins.filter((x) => x.role === "super_admin").length <= 1)
+          fail("At least one Super Admin account must remain.");
+      }
+      const saved = creating
+        ? { admin_id: nextId(db.admins, "admin_id"), created_at: stamp() }
+        : record;
+      if ("name" in data) saved.name = data.name.trim();
+      if ("role" in data) saved.role = data.role;
+      // Demo credentials are never persisted; supplied demo logins remain available.
+      if (creating) db.admins.push(saved);
+      if (saved.admin_id === sessions.admin.admin_id)
+        sessions.admin.name = saved.name;
+      save();
+      return { message: "Demo administrator saved.", admin: clone(saved) };
+    }
+    if (/^admins\/\d+$/.test(route) && method === "DELETE") {
+      const record = db.admins.find((x) => String(x.admin_id) === parts[1]);
+      if (!record) fail("Administrator not found.", 404);
+      if (record.admin_id === sessions.admin.admin_id)
+        fail("You cannot delete your own administrator account.");
+      if (
+        record.role === "super_admin" &&
+        db.admins.filter((x) => x.role === "super_admin").length <= 1
+      )
+        fail("At least one Super Admin account must remain.");
+      db.admins = db.admins.filter((x) => x !== record);
+      save();
+      return { message: "Demo administrator deleted." };
+    }
+    fail("Administrator action is not supported.", 404);
+  }
   if (scope === "admin" && route === "settings") {
     if (sessions.admin.role !== "super_admin")
       fail("Only a Super Administrator can manage settings.", 403);
