@@ -107,7 +107,7 @@ Original generated assets were created with the built-in image-generation tool:
 | `public/assets/campus-still-life.png`  | Premium studio still life of a sage bottle, leather wallet, charcoal headphones, blue notebook and lanyard keys on maroon plinths, soft mint accent, no text or logos.          |
 | `public/assets/campus-items-atlas.png` | Exact 4-by-2 studio product grid: bottle, wallet, headphones, keys, backpack, notebook, umbrella and charger, each centered on a coordinated pale background, no text or logos. |
 
-The editable local SVG mark and simple supporting illustrations are original project assets. Generated sample imagery is not evidence of a real recovered item.
+The brand now uses the user's supplied PUP SPOT logo: `public/assets/pup-spot-logo-original.png` preserves the supplied artwork, while `spot-mark.svg` is a compact vector adaptation of its orbit, pin, target and star for navigation and the favicon. The responsive wordmark uses “PUP SPOT” and “LOST & FOUND,” with theme-aware text colors. Supporting illustrations are original project assets. Generated sample imagery is not evidence of a real recovered item.
 
 ## Super Administrator settings
 

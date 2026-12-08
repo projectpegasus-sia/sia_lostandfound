@@ -135,19 +135,24 @@ svg.icon {
   flex-shrink: 0;
 }
 .brand img {
-  width: 43px;
-  height: 43px;
+  width: 48px;
+  height: 48px;
+  object-fit: contain;
 }
 .brand b {
   font-size: 23px;
-  letter-spacing: -1px;
+  letter-spacing: 0.3px;
 }
 .brand small {
   display: block;
-  color: var(--muted);
+  color: #a71d4b;
   font-size: 10px;
-  letter-spacing: 1px;
+  font-weight: 700;
+  letter-spacing: 2px;
   margin-top: 2px;
+}
+html[data-theme="dark"] .brand small {
+  color: #fa7e9e;
 }
 .nav-links {
   display: flex;
