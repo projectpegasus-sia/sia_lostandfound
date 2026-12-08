@@ -21,12 +21,12 @@ The demo uses sample records stored in your browser. It does not send messages o
 ## Included
 
 - Full-width image-led hero with gentle item-scene and ambient-light animation, pause/play control and reduced-motion fallback
-- Catalog, filters, saved finds and item details
+- Catalog filters that survive navigation/reload, saved finds, and item details with multiple-photo thumbnails
 - Student sign-in, registration, password-reset screens and sign-out
 - Lost-report wizard, photo validation, matching suggestions and cancellation confirmation
 - Ownership claims, evidence, statuses and pickup instructions
 - Notifications and profile editing
-- Separate staff desk, inventory forms, claim review and student registration review
+- Separate staff desk, searchable inventory with status filters, inventory forms, claim review and student registration review
 - Responsive layouts, keyboard navigation and explicit loading/error/empty/success states
 
 The default item layout accepts new titles, categories, photos and statuses. The starter photos are sample content, not fixed records.

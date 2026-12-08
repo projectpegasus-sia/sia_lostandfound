@@ -80,6 +80,10 @@ The only continuous decorative movement is the bounded scene/light animation, wi
 
 ## Dynamic items and imagery
 
+The follow-up usability pass keeps search, category, location and date filters in the catalog URL. Opening a find and returning restores that view. Items with more than one photograph show keyboard-operable thumbnails and a photo counter. Staff inventory has its own search and status filter. Student and staff detail screens keep their parent navigation section highlighted.
+
+Forms identify required fields before submission. Password inputs include explicit show/hide controls without changing the entered value. Hero motion responds immediately when the system's reduced-motion preference changes, preserves a manual pause across that change, and automatically pauses when the hero is offscreen or its tab is hidden. Its observers and preference listeners are removed when leaving the page.
+
 The visual design is a reusable default, not a fixed list of eight items. The same card component consumes item title, category, location, date, status and images. New images are contained within a reserved image area, with an explicit missing-photo state. Long names wrap. Staff edit links use each record's own ID.
 
 The eight starter images are sample fixtures only. They are provided by an original product-photo atlas; CSS selects each square without distorting proportions. Live item photographs remain dynamic and never use a sample illustration as a substitute for a missing real photo. Newly added demo items use the selected photo preview during the current page session.

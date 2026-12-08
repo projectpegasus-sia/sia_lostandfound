@@ -29,7 +29,23 @@ The primary browser suite passed 51 checks, with zero JavaScript runtime excepti
 
 Automated axe-core WCAG A/AA checks reported zero violations on home, catalog, student login, registration, report, claims, profile and staff login. This does not replace a complete assistive-technology audit. The full-width hero was also checked at 1440, 1024, 768, 390 and 320 pixels for horizontal overflow, motion-control visibility, full-width geometry and stable dimensions during scrolling, plus a separate reduced-motion and accessibility check.
 
-## Fixed during implementation
+## Follow-up usability pass
+
+The follow-up pass added 29 browser checks covering runtime reduced-motion changes, manual-pause preservation, offscreen pause/resume, password visibility, required-field guidance, combined catalog filters, filtered return navigation, reload persistence, detail-page navigation, staff inventory search/status/empty states, multi-photo selection, and mobile control layouts. All 29 passed without runtime exceptions.
+
+The nine service-failure checks and the existing 51-check flow suite were rerun successfully: 89 browser checks passed across these three follow-up suites. The eight-page axe-core A/AA pass again reported zero violations. Seven desktop/mobile screenshots were captured for visual review, including the updated login, reporting, catalog and staff inventory views.
+
+Fixes and improvements in this pass:
+
+- The hero control now responds to system motion-preference changes without needing a reload. Manual pause is preserved, and animation stops when the hero is offscreen or the tab is hidden.
+- Search, category, location and date filters survive item-detail navigation and reloads. A clear action remains available outside the expanded filter panel.
+- Photo thumbnails and a live counter expose multiple supplied images without changing item data or backend storage.
+- Required-field guidance and password show/hide controls are consistent across student and staff forms.
+- Detail routes retain the correct parent navigation state, including an explicit `aria-current` value.
+- Staff inventory supports search, status filtering, an empty-result state and reset.
+- The new URL persistence initially collided with a local variable named `location`; the targeted return/reload test caught it, and the variable was renamed before delivery.
+
+## Original implementation fixes
 
 - Search icon overlapped placeholder text because a general input selector had higher specificity. Search padding now wins explicitly.
 - Mobile staff sign-out was hidden with desktop header actions. The mobile menu exposes the staff action separately.

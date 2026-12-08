@@ -57,13 +57,23 @@ export function options(
   );
 }
 export function field(name, label, type = "text", value = "", extra = "") {
-  return `<div class="field"><label for="${name}">${label}</label><input id="${name}" name="${name}" type="${type}" value="${esc(value)}" ${extra} aria-describedby="${name}-error"><small id="${name}-error" class="field-error"></small></div>`;
+  const mark = extra.includes("required")
+    ? ' <span class="required-marker" aria-hidden="true">*</span>'
+    : "";
+  const input = `<input id="${name}" name="${name}" type="${type}" value="${esc(value)}" ${extra} aria-describedby="${name}-error">`;
+  return `<div class="field"><label for="${name}">${label}${mark}</label>${type === "password" ? `<div class="password-control">${input}<button type="button" class="password-toggle" aria-label="Show ${esc(label.toLowerCase())}" aria-controls="${name}" aria-pressed="false">Show</button></div>` : input}<small id="${name}-error" class="field-error"></small></div>`;
 }
 export function selectField(name, label, opts, extra = "") {
-  return `<div class="field"><label for="${name}">${label}</label><select id="${name}" name="${name}" ${extra} aria-describedby="${name}-error">${opts}</select><small id="${name}-error" class="field-error"></small></div>`;
+  const mark = extra.includes("required")
+    ? ' <span class="required-marker" aria-hidden="true">*</span>'
+    : "";
+  return `<div class="field"><label for="${name}">${label}${mark}</label><select id="${name}" name="${name}" ${extra} aria-describedby="${name}-error">${opts}</select><small id="${name}-error" class="field-error"></small></div>`;
 }
 export function textField(name, label, value = "", extra = "") {
-  return `<div class="field"><label for="${name}">${label}</label><textarea id="${name}" name="${name}" ${extra} aria-describedby="${name}-error">${esc(value)}</textarea><small id="${name}-error" class="field-error"></small></div>`;
+  const mark = extra.includes("required")
+    ? ' <span class="required-marker" aria-hidden="true">*</span>'
+    : "";
+  return `<div class="field"><label for="${name}">${label}${mark}</label><textarea id="${name}" name="${name}" ${extra} aria-describedby="${name}-error">${esc(value)}</textarea><small id="${name}-error" class="field-error"></small></div>`;
 }
 export function validateFiles(files, max = 5) {
   if (files.length > max)
@@ -144,6 +154,29 @@ export function validate(form) {
 }
 export function bindForm(form, handler) {
   form.noValidate = true;
+  if (form.querySelector("[required]")) {
+    const hint = document.createElement("p");
+    hint.className = "required-hint";
+    hint.textContent = "Fields marked * are required.";
+    form.prepend(hint);
+  }
+  form.querySelectorAll(".password-toggle").forEach((button) => {
+    button.addEventListener("click", () => {
+      const input = form.elements.namedItem(
+        button.getAttribute("aria-controls"),
+      );
+      const show = input.type === "password";
+      input.type = show ? "text" : "password";
+      button.textContent = show ? "Hide" : "Show";
+      button.setAttribute("aria-pressed", String(show));
+      const label = form
+        .querySelector(`label[for="${input.id}"]`)
+        .textContent.replace("*", "")
+        .trim()
+        .toLowerCase();
+      button.setAttribute("aria-label", `${show ? "Hide" : "Show"} ${label}`);
+    });
+  });
   form.addEventListener("input", (e) => {
     if (e.target.hasAttribute("aria-invalid")) {
       e.target.removeAttribute("aria-invalid");

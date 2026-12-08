@@ -32,6 +32,7 @@ let student = null,
   locations = [],
   routeVersion = 0,
   revealObserver;
+let disposeHeroMotion = () => {};
 let reportDraft = {},
   reportFiles = [],
   reportStep = 1;
@@ -58,6 +59,19 @@ const routeParts = () => {
   const [path, query = ""] = hash.split("?");
   return { path, params: new URLSearchParams(query) };
 };
+function activeRoute(url) {
+  const path = routeParts()
+    .path.replace(/^report(?=\/|$)/, "reports")
+    .replace(/^claim(?=\/|$)/, "claims")
+    .replace(/^staff\/item(?=\/|$)/, "staff/inventory")
+    .replace(
+      /^item(?=\/|$)/,
+      routeParts().params.get("from")?.startsWith("saved")
+        ? "saved"
+        : "catalog",
+    );
+  return path === url || (url !== "staff" && path.startsWith(url + "/"));
+}
 function header() {
   const isStaff = routeParts().path.startsWith("staff") && admin;
   $("#header").innerHTML =
@@ -76,10 +90,11 @@ function header() {
       ? '<a href="#profile">My profile</a><a href="#reports">My lost reports</a><a href="#claims">My claims</a>'
       : '<a href="#login">Sign in</a><a href="#register">Create an account</a>';
   $("#navigation").append(mobileLinks);
-  const active = routeParts().path.split("/")[0];
-  document
-    .querySelectorAll("#navigation a")
-    .forEach((a) => a.classList.toggle("active", a.hash === "#" + active));
+  document.querySelectorAll("#navigation a").forEach((a) => {
+    const active = activeRoute(a.hash.slice(1));
+    a.classList.toggle("active", active);
+    if (active) a.setAttribute("aria-current", "page");
+  });
   document.querySelectorAll("[data-signout]").forEach(
     (button) =>
       (button.onclick = async () => {
@@ -126,18 +141,22 @@ function itemImage(item) {
     return `<div class="catalog-photo" role="img" aria-label="${esc(item.title)} — sample image" style="--tile-x:${((tile % 4) * 100) / 3}%;--tile-y:${tile < 4 ? 0 : 100}%"></div>`;
   const src = imageSource(item.images?.[0]?.url);
   return src
-    ? `<img src="${src}" alt="${esc(item.title)}${DEMO ? " — sample illustration" : ""}" loading="lazy" width="300" height="280">`
+    ? `<img src="${src}" alt="${esc(item.title)}${DEMO ? " — demo photo" : ""}" loading="lazy" width="300" height="280">`
     : `<div class="no-image">${icon("box")}<span>No photo available</span></div>`;
 }
 function itemCard(item) {
-  return `<article class="item-card reveal"><div class="item-visual" ${DEMO ? 'style="background:' + esc(item.color || "#eeecf1") + '"' : ""}><a href="#item/${Number(item.item_id)}">${itemImage(item)}</a><button class="icon-btn ${isSaved(item.item_id) ? "selected" : ""}" data-save="${Number(item.item_id)}" aria-pressed="${isSaved(item.item_id)}" aria-label="${isSaved(item.item_id) ? "Unsave" : "Save"} ${esc(item.title)}">${icon("heart")}</button></div><div class="item-info"><span class="category-label">${esc(item.category_name || categories.find((x) => Number(x.category_id) === Number(item.category_id))?.name || "Campus find")}</span><h3><a href="#item/${Number(item.item_id)}">${esc(item.title)}</a></h3><p>${icon("pin")} ${esc(item.location_found || locations.find((x) => Number(x.location_id) === Number(item.location_id))?.name || "Campus desk")}</p><div class="item-bottom"><span>${formatDate(item.date_found)}</span>${badge(item.status || "unclaimed")}</div></div></article>`;
+  const current = location.hash.slice(1);
+  const back = /^(catalog|saved)(\?|$)/.test(current)
+    ? "?from=" + encodeURIComponent(current)
+    : "";
+  return `<article class="item-card reveal"><div class="item-visual" ${DEMO ? 'style="background:' + esc(item.color || "#eeecf1") + '"' : ""}><a href="#item/${Number(item.item_id)}${back}">${itemImage(item)}</a><button class="icon-btn ${isSaved(item.item_id) ? "selected" : ""}" data-save="${Number(item.item_id)}" aria-pressed="${isSaved(item.item_id)}" aria-label="${isSaved(item.item_id) ? "Unsave" : "Save"} ${esc(item.title)}">${icon("heart")}</button></div><div class="item-info"><span class="category-label">${esc(item.category_name || categories.find((x) => Number(x.category_id) === Number(item.category_id))?.name || "Campus find")}</span><h3><a href="#item/${Number(item.item_id)}${back}">${esc(item.title)}</a></h3><p>${icon("pin")} ${esc(item.location_found || locations.find((x) => Number(x.location_id) === Number(item.location_id))?.name || "Campus desk")}</p><div class="item-bottom"><span>${formatDate(item.date_found)}</span>${badge(item.status || "unclaimed")}</div></div></article>`;
 }
 function bindSaves() {
   document.querySelectorAll("[data-save]").forEach(
     (b) =>
       (b.onclick = () => {
         if (!student) {
-          go("login?next=" + encodeURIComponent(routeParts().path));
+          go("login?next=" + encodeURIComponent(location.hash.slice(1)));
           return;
         }
         const id = Number(b.dataset.save);
@@ -176,7 +195,7 @@ async function lookups(scope = "public") {
   categories = Array.isArray(c) ? c : [];
   locations = Array.isArray(l) ? l : [];
 }
-function requireStudent(next = routeParts().path) {
+function requireStudent(next = location.hash.slice(1) || "catalog") {
   if (student) return true;
   go("login?next=" + encodeURIComponent(next));
   return false;
@@ -192,7 +211,7 @@ function studentNav() {
   ]
     .map(
       ([url, label, i]) =>
-        `<a class="${routeParts().path.split("/")[0] === url ? "active" : ""}" href="#${url}">${icon(i)}${label}</a>`,
+        `<a class="${activeRoute(url) ? "active" : ""}" ${activeRoute(url) ? 'aria-current="page"' : ""} href="#${url}">${icon(i)}${label}</a>`,
     )
     .join(
       "",
@@ -318,20 +337,20 @@ async function catalogPage(saved = false) {
         : "Have a look around. Something familiar might be waiting for you.",
       `<a class="btn" href="#report">Report a lost item ${icon("arrow")}</a>`,
     ) +
-    `<div class="catalog-tools"><div class="filters"><label class="search">${icon("search")}<input id="search-input" type="search" aria-label="Search found items" placeholder="Search a name, detail, or place" value="${esc(params.get("q") || "")}"></label><button class="btn secondary" id="toggle-filters" aria-expanded="false" aria-controls="more-filters">Filters</button></div><div class="chips" id="category-chips"><button class="chip ${!params.get("category") ? "active" : ""}" data-category="">All finds</button>${categories.map((c) => `<button class="chip ${String(c.category_id) === params.get("category") ? "active" : ""}" data-category="${Number(c.category_id)}">${esc(c.name)}</button>`).join("")}</div><div id="more-filters" class="more-filters" hidden>${selectField("location-filter", "Found at", options(locations, "location_id", "name", "", "All campus locations"))}${field("date-filter", "Date found", "date", "", 'max="' + today() + '"')}<button class="btn ghost" id="reset-filters">Reset filters</button></div><div class="results-summary" id="results-summary" role="status"></div></div><div class="item-grid" id="item-grid"></div>`;
+    `<div class="catalog-tools"><div class="filters"><label class="search">${icon("search")}<input id="search-input" type="search" aria-label="Search found items" placeholder="Search a name, detail, or place" value="${esc(params.get("q") || "")}"></label><button class="btn secondary" id="toggle-filters" aria-expanded="${!!(params.get("location") || params.get("date"))}" aria-controls="more-filters">Filters</button></div><div class="chips" id="category-chips"><button class="chip ${!params.get("category") ? "active" : ""}" data-category="">All finds</button>${categories.map((c) => `<button class="chip ${String(c.category_id) === params.get("category") ? "active" : ""}" data-category="${Number(c.category_id)}">${esc(c.name)}</button>`).join("")}</div><div id="more-filters" class="more-filters" ${params.get("location") || params.get("date") ? "" : "hidden"}>${selectField("location-filter", "Found at", options(locations, "location_id", "name", params.get("location") || "", "All campus locations"))}${field("date-filter", "Date found", "date", params.get("date") || "", 'max="' + today() + '"')}<button class="btn ghost" id="reset-filters">Reset filters</button></div><div class="results-toolbar"><div class="results-summary" id="results-summary" role="status"></div><button class="clear-filters" id="clear-filters" type="button" hidden>Clear filters</button></div></div><div class="item-grid" id="item-grid"></div>`;
   if (saved) workspace(content);
   else
     main.innerHTML = `<section class="container section">${content}</section>`;
   let category = params.get("category") || "";
   const render = () => {
     const q = $("#search-input").value.trim().toLowerCase();
-    const location = $("#location-filter").value,
+    const locationId = $("#location-filter").value,
       date = $("#date-filter").value;
     const list = items.filter(
       (i) =>
         (!saved || isSaved(i.item_id)) &&
         (!category || String(i.category_id) === category) &&
-        (!location || String(i.location_id) === location) &&
+        (!locationId || String(i.location_id) === locationId) &&
         (!date || String(i.date_found).slice(0, 10) === date) &&
         (!q ||
           [i.title, i.description, i.location_found].some((x) =>
@@ -342,6 +361,29 @@ async function catalogPage(saved = false) {
     );
     $("#results-summary").textContent =
       `${list.length} ${list.length === 1 ? "find" : "finds"}${saved ? " saved" : ""}`;
+    const applied = new URLSearchParams();
+    const search = $("#search-input").value.trim();
+    if (search) applied.set("q", search);
+    if (category) applied.set("category", category);
+    if (locationId) applied.set("location", locationId);
+    if (date) applied.set("date", date);
+    $("#clear-filters").hidden = !applied.size;
+    const nextHash =
+      (saved ? "saved" : "catalog") +
+      (applied.size ? "?" + applied.toString() : "");
+    history.replaceState(
+      null,
+      "",
+      location.pathname + location.search + "#" + nextHash,
+    );
+    document
+      .querySelectorAll("[data-category]")
+      .forEach((button) =>
+        button.setAttribute(
+          "aria-pressed",
+          String(button.dataset.category === category),
+        ),
+      );
     $("#item-grid").innerHTML = list.length
       ? list.map(itemCard).join("")
       : empty(
@@ -364,7 +406,7 @@ async function catalogPage(saved = false) {
     $("#more-filters").hidden = !open;
     e.currentTarget.setAttribute("aria-expanded", String(open));
   };
-  $("#reset-filters").onclick = () => {
+  $("#clear-filters").onclick = $("#reset-filters").onclick = () => {
     $("#search-input").value = "";
     $("#date-filter").value = "";
     $("#location-filter").value = "";
@@ -395,11 +437,34 @@ async function itemPage(id) {
     main.innerHTML = `<section class="container section">${empty("This find is no longer available.", "It may already have been reunited with its owner.", '<a class="btn" href="#catalog">Back to found items</a>')}</section>`;
     return;
   }
-  main.innerHTML = `<section class="container section"><a class="text-link back-link" href="#catalog">← All found items</a><div class="detail-grid"><div class="detail-image" ${DEMO ? 'style="background:' + esc(item.color) + '"' : ""}>${itemImage(item)}</div><div class="detail-copy"><span class="category-label">${esc(item.category_name || "Campus find")}</span><h1>${esc(item.title)}</h1>${badge(item.status || "unclaimed")}<p class="detail-description">${esc(item.description || "Ask the campus desk for further details.")}</p><dl class="details-list"><div><dt>Found at</dt><dd>${esc(item.location_found || locations.find((x) => Number(x.location_id) === Number(item.location_id))?.name || "Campus")}</dd></div><div><dt>Date found</dt><dd>${formatDate(item.date_found)}</dd></div><div><dt>Kept safe at</dt><dd>Campus lost & found desk</dd></div></dl><div class="actions"><a class="btn" href="#claim/${Number(item.item_id)}">This looks like mine ${icon("arrow")}</a><button class="btn secondary ${isSaved(id) ? "selected" : ""}" data-save="${Number(id)}" aria-pressed="${isSaved(id)}">${icon("heart")} ${isSaved(id) ? "Saved" : "Save find"}</button></div><div class="notice">${icon("shield")} We’ll ask for a few details only the owner would know. The campus desk reviews every claim before pickup.</div></div></div></section>`;
+  const origin = routeParts().params.get("from") || "catalog";
+  const backTo = /^(catalog|saved)(\?.*)?$/.test(origin) ? origin : "catalog";
+  main.innerHTML = `<section class="container section"><a class="text-link back-link" href="#${esc(backTo)}">← ${backTo.startsWith("saved") ? "Saved finds" : "All found items"}</a><div class="detail-grid"><div class="detail-media"><div id="detail-main-image" class="detail-image" ${DEMO ? 'style="background:' + esc(item.color) + '"' : ""}>${itemImage(item)}</div>${itemGallery(item)}</div><div class="detail-copy"><span class="category-label">${esc(item.category_name || "Campus find")}</span><h1>${esc(item.title)}</h1>${badge(item.status || "unclaimed")}<p class="detail-description">${esc(item.description || "Ask the campus desk for further details.")}</p><dl class="details-list"><div><dt>Found at</dt><dd>${esc(item.location_found || locations.find((x) => Number(x.location_id) === Number(item.location_id))?.name || "Campus")}</dd></div><div><dt>Date found</dt><dd>${formatDate(item.date_found)}</dd></div><div><dt>Kept safe at</dt><dd>Campus lost & found desk</dd></div></dl><div class="actions"><a class="btn" href="#claim/${Number(item.item_id)}">This looks like mine ${icon("arrow")}</a><button class="btn secondary ${isSaved(id) ? "selected" : ""}" data-save="${Number(id)}" aria-pressed="${isSaved(id)}">${icon("heart")} ${isSaved(id) ? "Saved" : "Save find"}</button></div><div class="notice">${icon("shield")} We’ll ask for a few details only the owner would know. The campus desk reviews every claim before pickup.</div></div></div></section>`;
   bindSaves();
+  document.querySelectorAll("[data-photo-index]").forEach((button) => {
+    button.onclick = () => {
+      const index = Number(button.dataset.photoIndex);
+      const photo = item.images[index];
+      $("#detail-main-image").innerHTML =
+        `<img src="${imageSource(photo.url)}" alt="${esc(item.title)} — photo ${index + 1}" width="600" height="600">`;
+      document
+        .querySelectorAll("[data-photo-index]")
+        .forEach((thumb) =>
+          thumb.setAttribute("aria-pressed", String(thumb === button)),
+        );
+      $("#photo-counter").textContent =
+        `Photo ${index + 1} of ${item.images.length}`;
+      bindImageErrors();
+    };
+  });
+}
+function itemGallery(item) {
+  const photos = item.images || [];
+  if (photos.length < 2) return "";
+  return `<div class="photo-thumbnails" role="group" aria-label="Item photos">${photos.map((photo, index) => `<button type="button" class="photo-thumbnail" data-photo-index="${index}" aria-pressed="${index === 0}" aria-label="View photo ${index + 1} of ${esc(item.title)}"><img src="${imageSource(photo.url)}" alt="" width="64" height="64"></button>`).join("")}</div><p id="photo-counter" class="photo-counter" role="status">Photo 1 of ${photos.length}</p>`;
 }
 function uploadField(name, label, required = false, multiple = true) {
-  return `<div class="field upload-field"><label for="${name}">${label}</label><div class="upload-box">${icon("box")}<span>Choose ${multiple ? "photos" : "a photo"}</span><small>JPEG, PNG, WebP · Up to 5 MB ${multiple ? "each · Maximum 5" : ""}</small><input type="file" id="${name}" name="${name}" accept="image/jpeg,image/png,image/webp" ${multiple ? "multiple" : ""} ${required ? "required" : ""} aria-describedby="${name}-error"></div><small id="${name}-error" class="field-error"></small><div class="upload-previews" data-previews="${name}"></div></div>`;
+  return `<div class="field upload-field"><label for="${name}">${label}${required ? ' <span class="required-marker" aria-hidden="true">*</span>' : ""}</label><div class="upload-box">${icon("box")}<span>Choose ${multiple ? "photos" : "a photo"}</span><small>JPEG, PNG, WebP · Up to 5 MB ${multiple ? "each · Maximum 5" : ""}</small><input type="file" id="${name}" name="${name}" accept="image/jpeg,image/png,image/webp" ${multiple ? "multiple" : ""} ${required ? "required" : ""} aria-describedby="${name}-error"></div><small id="${name}-error" class="field-error"></small><div class="upload-previews" data-previews="${name}"></div></div>`;
 }
 let uploadUrls = [];
 function bindUpload(form) {
@@ -754,7 +819,7 @@ function staffNav() {
   )
     .map(
       ([url, label, i]) =>
-        `<a class="${routeParts().path === url ? "active" : ""}" href="#${url}">${icon(i)}${label}</a>`,
+        `<a class="${activeRoute(url) ? "active" : ""}" ${activeRoute(url) ? 'aria-current="page"' : ""} href="#${url}">${icon(i)}${label}</a>`,
     )
     .join(
       "",
@@ -830,9 +895,51 @@ async function staffPage(section = "", id = "") {
           icon("arrow") +
           "</a>",
       ) +
-        `<div class="panel table-wrap"><table><thead><tr><th>Campus find</th><th>Found at</th><th>Status</th><th>Action</th></tr></thead><tbody>${items.map((i) => `<tr><td><strong>${esc(i.title)}</strong><small>${formatDate(i.date_found)}</small></td><td>${esc(i.location_found || locations.find((l) => Number(l.location_id) === Number(i.location_id))?.name || "Campus")}</td><td>${badge(i.status)}</td><td><a class="text-link" href="#staff/item/${Number(i.item_id)}" aria-label="Edit ${esc(i.title)}">Edit item</a></td></tr>`).join("")}</tbody></table>${!items.length ? empty("No found items recorded.", "New campus finds will appear here.") : ""}</div>`,
+        `<div class="inventory-tools"><div class="filters"><label class="search">${icon("search")}<input id="inventory-search" type="search" aria-label="Search inventory" placeholder="Search a find, detail, or campus location"></label><select id="inventory-status" aria-label="Filter inventory by status"><option value="">Every status</option><option value="unclaimed">Awaiting owner</option><option value="claimed">Reunited</option><option value="archived">Archived</option></select></div><div class="results-toolbar"><p id="inventory-count" class="results-summary" role="status"></p><button class="clear-filters" id="clear-inventory" hidden>Clear filters</button></div></div><div class="panel table-wrap"><table id="inventory-table"><thead><tr><th>Campus find</th><th>Found at</th><th>Status</th><th>Action</th></tr></thead><tbody id="inventory-rows"></tbody></table><div id="inventory-empty" hidden></div></div>`,
       true,
     );
+    const renderInventory = () => {
+      const query = $("#inventory-search").value.trim().toLowerCase();
+      const status = $("#inventory-status").value;
+      const rows = items.filter(
+        (item) =>
+          (!status || item.status === status) &&
+          (!query ||
+            [item.title, item.description, item.location_found].some((value) =>
+              String(value || "")
+                .toLowerCase()
+                .includes(query),
+            )),
+      );
+      $("#inventory-rows").innerHTML = rows
+        .map(
+          (item) =>
+            `<tr><td><strong>${esc(item.title)}</strong><small>${formatDate(item.date_found)}</small></td><td>${esc(item.location_found || locations.find((location) => Number(location.location_id) === Number(item.location_id))?.name || "Campus")}</td><td>${badge(item.status)}</td><td><a class="text-link" href="#staff/item/${Number(item.item_id)}" aria-label="Edit ${esc(item.title)}">Edit item</a></td></tr>`,
+        )
+        .join("");
+      $("#inventory-count").textContent =
+        `${rows.length} ${rows.length === 1 ? "find" : "finds"} in this view`;
+      $("#clear-inventory").hidden = !query && !status;
+      $("#inventory-table").hidden = !rows.length;
+      $("#inventory-empty").hidden = !!rows.length;
+      if (!rows.length)
+        $("#inventory-empty").innerHTML = empty(
+          items.length
+            ? "No finds match this view."
+            : "No found items recorded.",
+          items.length
+            ? "Clear the filters or try another search."
+            : "New campus finds will appear here.",
+        );
+    };
+    $("#inventory-search").oninput = renderInventory;
+    $("#inventory-status").onchange = renderInventory;
+    $("#clear-inventory").onclick = () => {
+      $("#inventory-search").value = "";
+      $("#inventory-status").value = "";
+      renderInventory();
+    };
+    renderInventory();
     return;
   }
   if (section === "claims") {
@@ -1042,32 +1149,56 @@ async function enhanceLanding() {
   const motionToggle = document.createElement("button");
   motionToggle.type = "button";
   motionToggle.className = "motion-toggle";
-  const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  motionToggle.textContent = reducedMotion ? "Motion off" : "Pause motion";
-  motionToggle.setAttribute(
-    "aria-label",
-    reducedMotion
-      ? "Motion is off to match your preference"
-      : "Pause scene and lighting animation",
-  );
-  motionToggle.setAttribute("aria-pressed", String(reducedMotion));
-  if (reducedMotion) {
-    board.dataset.motion = "paused";
-    motionToggle.disabled = true;
-  }
-  motionToggle.onclick = () => {
-    const pause = board.dataset.motion !== "paused";
-    board.dataset.motion = pause ? "paused" : "playing";
-    motionToggle.textContent = pause ? "Play motion" : "Pause motion";
-    motionToggle.setAttribute("aria-pressed", String(pause));
+  const motionPreference = matchMedia("(prefers-reduced-motion: reduce)");
+  let manuallyPaused = false;
+  let heroVisible = true;
+  const updateHeroMotion = () => {
+    const reduced = motionPreference.matches;
+    const paused = manuallyPaused || reduced || !heroVisible || document.hidden;
+    board.dataset.motion = paused ? "paused" : "playing";
+    motionToggle.disabled = reduced;
+    motionToggle.textContent = reduced
+      ? "Motion off"
+      : manuallyPaused
+        ? "Play motion"
+        : "Pause motion";
+    motionToggle.setAttribute(
+      "aria-pressed",
+      String(reduced || manuallyPaused),
+    );
     motionToggle.setAttribute(
       "aria-label",
-      pause
-        ? "Play scene and lighting animation"
-        : "Pause scene and lighting animation",
+      reduced
+        ? "Motion is off to match your preference"
+        : manuallyPaused
+          ? "Play scene and lighting animation"
+          : "Pause scene and lighting animation",
     );
   };
+  motionToggle.onclick = () => {
+    manuallyPaused = !manuallyPaused;
+    updateHeroMotion();
+  };
   board.append(motionToggle);
+  motionPreference.addEventListener("change", updateHeroMotion);
+  document.addEventListener("visibilitychange", updateHeroMotion);
+  const heroObserver =
+    "IntersectionObserver" in window
+      ? new IntersectionObserver(
+          ([entry]) => {
+            heroVisible = entry.isIntersecting;
+            updateHeroMotion();
+          },
+          { threshold: 0 },
+        )
+      : null;
+  heroObserver?.observe(board.closest(".hero"));
+  updateHeroMotion();
+  disposeHeroMotion = () => {
+    heroObserver?.disconnect();
+    motionPreference.removeEventListener("change", updateHeroMotion);
+    document.removeEventListener("visibilitychange", updateHeroMotion);
+  };
   const copy = $(".hero-copy");
   copy?.classList.add("hero-arrive");
   document
@@ -1122,6 +1253,8 @@ async function renderRoute() {
   const version = ++routeVersion;
   beginView();
   revealObserver?.disconnect();
+  disposeHeroMotion();
+  disposeHeroMotion = () => {};
   uploadUrls.forEach(URL.revokeObjectURL);
   uploadUrls = [];
   if ($("#modal").open && !$("#modal").dataset.busy) $("#modal").close();
@@ -1194,7 +1327,8 @@ async function renderRoute() {
   }
 }
 function bindImageErrors() {
-  document.querySelectorAll("img").forEach((img) =>
+  document.querySelectorAll("img:not([data-error-bound])").forEach((img) => {
+    img.dataset.errorBound = "true";
     img.addEventListener(
       "error",
       () => {
@@ -1207,8 +1341,8 @@ function bindImageErrors() {
         holder.prepend(fallback);
       },
       { once: true },
-    ),
-  );
+    );
+  });
 }
 let scrollTick = false;
 window.addEventListener(
