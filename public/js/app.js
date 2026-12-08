@@ -615,7 +615,7 @@ async function reportPage() {
             options(locations, "location_id", "name", reportDraft.location_id),
             "required",
           ) +
-          `<div class="form-grid">${field("date_lost", "Date last seen", "date", reportDraft.date_lost || "", 'required max="' + today() + '"')}${field("time_lost", "Approximate time", "time", reportDraft.time_lost || "", "required")}</div><div class="notice">Dates and times use Philippine time. A more accurate location helps narrow the search.</div>`
+          `<div class="form-grid">${field("date_lost", "Date last seen (optional)", "date", reportDraft.date_lost || "", 'max="' + today() + '"')}${field("time_lost", "Approximate time (optional)", "time", reportDraft.time_lost || "")}</div><div class="notice">Leave the date or time blank if you’re unsure. Dates and times use Philippine time. A more accurate location helps narrow the search.</div>`
         : `<div class="review-card"><h3>${esc(reportDraft.title)}</h3><p>${esc(reportDraft.description)}</p><small>${esc(locations.find((x) => String(x.location_id) === reportDraft.location_id)?.name || "")} · ${formatDate(reportDraft.date_lost)}</small></div>${uploadField("images", "Photos of your item (optional)")}<div class="notice">We’ll use your profile contact preference: <b>${esc(student.default_contact_pref === "sms" ? student.phone_number : student.email)}</b>. <a href="#profile">Edit profile</a></div>`;
   workspace(
     heading(

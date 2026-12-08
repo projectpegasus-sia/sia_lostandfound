@@ -27,7 +27,7 @@ The demo uses sample records stored in your browser. It does not send messages o
 - Full-width image-led hero with gentle item-scene and ambient-light animation, pause/play control and reduced-motion fallback
 - Catalog filters that survive navigation/reload, saved finds, and item details with multiple-photo thumbnails
 - Student sign-in, registration, password-reset screens and sign-out
-- Lost-report wizard, photo validation, matching suggestions and cancellation confirmation
+- Lost-report wizard with optional date/time, photo validation, matching suggestions and cancellation confirmation
 - Individual suggested-match removal from My lost reports, with confirmation, retry handling and persistence; the report and catalog item remain available
 - Ownership claims, evidence, statuses and pickup instructions
 - Notifications and profile editing
