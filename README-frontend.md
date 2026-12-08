@@ -30,6 +30,7 @@ The demo uses sample records stored in your browser. It does not send messages o
 - Lost-report wizard, photo validation, matching suggestions and cancellation confirmation
 - Ownership claims, evidence, statuses and pickup instructions
 - Notifications and profile editing
+- Unread notification badge on the header icon, updated on navigation, every 30 seconds while visible, on tab focus, and after marking notifications read; counts above 99 display as `99+`
 - Separate staff desk, searchable inventory with status filters, inventory forms, claim review and student registration review
 - Super Administrator settings for the existing TextBee and EmailJS integrations, with source indicators, explicit override clearing and masked-key handling
 - Super Administrator **Admin accounts** page with search, role filters, account details, creation, name/role/password editing and confirmed deletion

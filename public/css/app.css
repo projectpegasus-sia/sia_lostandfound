@@ -4357,3 +4357,35 @@ dialog .btn {
     grid-template-columns: 1fr;
   }
 }
+
+.notification-link {
+  position: relative;
+}
+.notification-count {
+  position: absolute;
+  top: -5px;
+  right: -6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 21px;
+  height: 21px;
+  padding: 0 5px;
+  border: 2px solid #fff;
+  border-radius: 999px;
+  background: #a71d4b;
+  color: #fff;
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+.notification-count[hidden] {
+  display: none;
+}
+[data-theme="dark"] .notification-count {
+  border-color: #211a28;
+  background: #fa7e9e;
+  color: #211322;
+}

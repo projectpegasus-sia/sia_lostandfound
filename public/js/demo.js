@@ -715,6 +715,12 @@ export async function demoRequest(path, { method = "GET", body } = {}) {
     if (scope === "public" && r.user_id !== 1) fail("Report not found.", 404);
     return clone(r);
   }
+  if (route === "notifications/unread-count")
+    return {
+      unread: db.notifications.filter(
+        (x) => x.user_id === 1 && x.status === "unread",
+      ).length,
+    };
   if (route === "notifications")
     return clone(db.notifications.filter((x) => x.user_id === 1));
   if (route === "notifications/read-all") {

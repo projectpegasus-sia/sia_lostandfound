@@ -95,3 +95,9 @@ Another 12 mocked non-demo API checks passed for the existing list/create/update
 3. Run a short real-phone and assistive-technology pass before release.
 
 No known blocking front-end issue remained in the executed checks. This report does not assert that software can be guaranteed free of every bug.
+
+## Notification badge follow-up
+
+The header now reads the existing `GET /api/public/notifications/unread-count` endpoint. It hides zero counts, caps the visible label at `99+` while exposing the full accessible count, and refreshes on navigation, focus, visibility return and every 30 seconds while the student view is visible. Read actions synchronize the count from the updated notification list. Background failures preserve the last known count; sign-out clears it and stops polling.
+
+Twenty-five targeted browser checks passed, including polling, error handling, read actions, both themes, accessibility scans and layouts down to 320px. Three additional checks used the real local PHP/PostgreSQL backend: the badge matched the server count, fell from 3 to 2 after marking a temporary test notification read, and persisted after reload. The temporary record was removed. The existing 51-check regression and 9-check failure suites also passed. No backend source files changed for this feature.

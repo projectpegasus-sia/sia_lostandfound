@@ -37,6 +37,80 @@ let reportDraft = {},
   reportFiles = [],
   reportStep = 1;
 let toastTimer;
+let unreadCount = null;
+let notificationOwner = null;
+let notificationRevision = 0;
+let notificationRequest = null;
+let notificationTimer = null;
+function paintNotificationCount() {
+  const link = document.querySelector("[data-notification-link]");
+  if (!link) return;
+  const count = unreadCount || 0;
+  link.setAttribute(
+    "aria-label",
+    count ? `Notifications, ${count} unread` : "Notifications",
+  );
+  const badge = link.querySelector(".notification-count");
+  badge.hidden = count === 0;
+  badge.textContent = count > 99 ? "99+" : String(count);
+}
+function setNotificationCount(count) {
+  if (!Number.isSafeInteger(count) || count < 0) return;
+  unreadCount = count;
+  notificationRevision++;
+  paintNotificationCount();
+}
+async function refreshNotificationCount() {
+  if (
+    !student ||
+    document.hidden ||
+    !document.querySelector("[data-notification-link]") ||
+    notificationRequest
+  )
+    return;
+  const request = { owner: student.user_id, revision: notificationRevision };
+  notificationRequest = request;
+  let stale = false;
+  try {
+    const result = await api("public/notifications/unread-count");
+    if (
+      notificationRequest === request &&
+      student?.user_id === request.owner &&
+      notificationRevision === request.revision
+    )
+      setNotificationCount(result.unread);
+  } catch (error) {
+    // A background failure must not replace page content or claim the count is zero.
+    stale = error.status === 499;
+  } finally {
+    if (notificationRequest === request) notificationRequest = null;
+  }
+  if (stale && student?.user_id === request.owner)
+    void refreshNotificationCount();
+}
+function syncNotificationCount() {
+  const owner = document.querySelector("[data-notification-link]")
+    ? student?.user_id
+    : null;
+  if (owner !== notificationOwner) {
+    notificationOwner = owner;
+    unreadCount = null;
+    notificationRevision++;
+    notificationRequest = null;
+  }
+  paintNotificationCount();
+  if (!owner) {
+    clearInterval(notificationTimer);
+    notificationTimer = null;
+    return;
+  }
+  notificationTimer ||= setInterval(refreshNotificationCount, 30000);
+  void refreshNotificationCount();
+}
+window.addEventListener("focus", () => void refreshNotificationCount());
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden) void refreshNotificationCount();
+});
 const go = (route) => {
   location.hash = route;
 };
@@ -75,7 +149,8 @@ function activeRoute(url) {
 function header() {
   const isStaff = routeParts().path.startsWith("staff") && admin;
   $("#header").innerHTML =
-    `<div class="container header-inner">${brand}<nav class="nav-links" id="navigation" aria-label="Main navigation">${isStaff ? '<a href="#staff">Campus desk</a><a href="#staff/registrations">Registration review</a>' : '<a href="#catalog">Found items</a><a href="#how">How it works</a><a href="#saved">Saved finds</a>'}</nav><div class="header-actions">${isStaff ? `<span class="account-label">${esc(admin.name)}</span><button class="btn ghost" data-signout="admin">Sign out</button>` : student ? `<a class="icon-btn" href="#notifications" aria-label="Notifications">${icon("clock")}</a><a class="btn ghost" href="#profile">${esc(student.full_name.split(" ")[0])}</a><a class="btn" href="#report">Report an item ${icon("arrow")}</a>` : '<a class="btn ghost" href="#login">Sign in</a><a class="btn" href="#report">Report an item ' + icon("arrow") + "</a>"}<button type="button" class="icon-btn theme-toggle" data-theme-toggle aria-label="Switch to dark mode" aria-pressed="false"></button><button class="icon-btn mobile-toggle" aria-label="Open navigation" aria-expanded="false" aria-controls="navigation">${icon("menu")}</button></div></div>`;
+    `<div class="container header-inner">${brand}<nav class="nav-links" id="navigation" aria-label="Main navigation">${isStaff ? '<a href="#staff">Campus desk</a><a href="#staff/registrations">Registration review</a>' : '<a href="#catalog">Found items</a><a href="#how">How it works</a><a href="#saved">Saved finds</a>'}</nav><div class="header-actions">${isStaff ? `<span class="account-label">${esc(admin.name)}</span><button class="btn ghost" data-signout="admin">Sign out</button>` : student ? `<a class="icon-btn notification-link" href="#notifications" data-notification-link aria-label="Notifications">${icon("clock")}<span class="notification-count" aria-hidden="true" hidden></span></a><a class="btn ghost" href="#profile">${esc(student.full_name.split(" ")[0])}</a><a class="btn" href="#report">Report an item ${icon("arrow")}</a>` : '<a class="btn ghost" href="#login">Sign in</a><a class="btn" href="#report">Report an item ' + icon("arrow") + "</a>"}<button type="button" class="icon-btn theme-toggle" data-theme-toggle aria-label="Switch to dark mode" aria-pressed="false"></button><button class="icon-btn mobile-toggle" aria-label="Open navigation" aria-expanded="false" aria-controls="navigation">${icon("menu")}</button></div></div>`;
+  syncNotificationCount();
   $(".mobile-toggle").onclick = (e) => {
     const button = e.currentTarget;
     const open = button.getAttribute("aria-expanded") !== "true";
@@ -732,6 +807,7 @@ function evidenceHTML(claim) {
 async function notificationsPage() {
   if (!requireStudent()) return;
   const rows = await api("public/notifications");
+  setNotificationCount(rows.filter((row) => row.status === "unread").length);
   workspace(
     heading(
       "Your campus updates",
