@@ -68,6 +68,12 @@ Automated axe-core A/AA scans returned zero violations for 15 page types in each
 - Async confirmation/read-all failure handlers now retain their button reference across awaits, so a failed action can be retried without a runtime exception.
 - Form failure states missing from the prototype are represented in the website, including inline validation and upload feedback.
 
+## Settings verification
+
+The settings-specific browser suite passed 26 checks covering all six supported fields, role restrictions, unchanged-key handling, edited-field submission, discard, explicit clearing, URL validation, masked-value rejection, demo key storage, runtime errors and responsive layouts at 768, 390 and 320 pixels. Axe-core returned zero A/AA violations on Settings in light and dark themes.
+
+A separate 13-check suite mocked the existing API in non-demo mode. It verified GET/PATCH paths, the nested settings payload, omitted unchanged values, explicit replacement and null clearing, backend 403 handling, and recoverable 503 failures. These are contract tests; they do not establish actual database writes or provider delivery. Existing PHP settings code was inspected and left unchanged.
+
 ## Not verified
 
 - Real PHP/PostgreSQL authentication, authorization, writes, matching scores, account approval and image storage. No backend files were changed for this assignment.

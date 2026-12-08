@@ -4155,3 +4155,154 @@ dialog .btn {
     opacity: 0.25;
   }
 }
+/* Super Administrator integration settings. */
+.settings-form {
+  display: grid;
+  gap: 22px;
+  min-width: 0;
+}
+.settings-provider-heading {
+  display: flex;
+  align-items: flex-start;
+  gap: 13px;
+  margin-bottom: 25px;
+  padding-bottom: 22px;
+  border-bottom: 1px solid var(--line);
+}
+.settings-provider-heading > div {
+  flex: 1;
+  min-width: 0;
+}
+.settings-provider-heading h2 {
+  font-size: 22px;
+  letter-spacing: -0.65px;
+  margin: 1px 0 8px;
+}
+.settings-provider-heading p {
+  font-size: 12px;
+  line-height: 1.7;
+  color: var(--muted);
+  margin: 0;
+}
+.settings-provider-heading .badge {
+  white-space: nowrap;
+  align-self: center;
+}
+.setting-field {
+  margin-bottom: 24px;
+  padding-bottom: 23px;
+  border-bottom: 1px solid var(--line);
+}
+.setting-field:last-child {
+  margin-bottom: 0;
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+.setting-field > .field {
+  margin-bottom: 8px;
+}
+.setting-meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.7;
+  flex-wrap: wrap;
+}
+.setting-clear {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 11px;
+  color: var(--muted);
+  margin-top: 12px;
+  min-height: 28px;
+  cursor: pointer;
+}
+.setting-clear input {
+  width: 17px;
+  height: 17px;
+  accent-color: #761b3e;
+  flex-shrink: 0;
+}
+.settings-actions .form-actions {
+  margin-top: 16px;
+}
+.settings-actions .form-status {
+  margin-top: 14px;
+}
+.settings-form .password-toggle:disabled {
+  cursor: not-allowed;
+  opacity: 0.4;
+}
+.settings-form input:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+.settings-layout > .guidance h3:not(:first-child) {
+  margin-top: 25px;
+}
+.settings-provider-heading .record-icon {
+  width: 43px;
+  height: 43px;
+}
+.settings-layout {
+  grid-template-columns: minmax(0, 1fr) 215px;
+}
+[data-theme="dark"] .setting-clear input {
+  accent-color: #c46091;
+}
+[data-theme="dark"] .settings-form input:disabled {
+  background: #211b28;
+}
+@media (max-width: 1100px) {
+  .settings-layout {
+    grid-template-columns: 1fr;
+  }
+  .settings-layout > .guidance {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+  .settings-provider-heading .badge {
+    font-size: 9px;
+  }
+}
+@media (max-width: 760px) {
+  .settings-provider {
+    padding: 22px 19px;
+  }
+  .settings-provider-heading {
+    flex-wrap: wrap;
+    gap: 11px;
+    margin-bottom: 23px;
+    padding-bottom: 20px;
+  }
+  .settings-provider-heading > div {
+    flex-basis: calc(100% - 60px);
+  }
+  .settings-provider-heading h2 {
+    font-size: 22px;
+  }
+  .settings-provider-heading > .badge {
+    margin-left: 54px;
+  }
+  .setting-clear {
+    font-size: 11px;
+    min-height: 36px;
+  }
+  .setting-meta {
+    font-size: 10px;
+  }
+  .settings-actions {
+    padding: 21px 19px;
+  }
+  .settings-actions .btn {
+    font-size: 12px;
+    padding-inline: 15px;
+  }
+  .settings-form {
+    gap: 18px;
+  }
+}

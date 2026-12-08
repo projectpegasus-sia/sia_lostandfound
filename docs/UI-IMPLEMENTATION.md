@@ -109,6 +109,12 @@ Original generated assets were created with the built-in image-generation tool:
 
 The editable local SVG mark and simple supporting illustrations are original project assets. Generated sample imagery is not evidence of a real recovered item.
 
+## Super Administrator settings
+
+The campus desk exposes Settings only to `super_admin` accounts, matching the existing server permissions. It configures TextBee's API key/base URL and EmailJS's service ID, template ID, public key and base URL through the existing settings endpoints. Provider cards show configuration sources without implying successful delivery.
+
+Masked keys never populate editable fields. Blank key inputs retain existing values, while an explicit clear action removes a saved override using `null`; the server may then use its environment configuration. Save submits only edited fields, preserves edits on failure, and reloads source metadata after success. The local demo supports `superadmin` / `Demo123!` and stores only a mask for entered keys. No backend files or delivery behavior were changed.
+
 ## QA feedback reconciliation
 
 ### Functional QA summary

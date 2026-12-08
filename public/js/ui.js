@@ -106,7 +106,10 @@ export function validate(form) {
           ? "Choose an image to continue."
           : "This field is required.";
     else if (input.validity.typeMismatch)
-      error = "Enter a valid email address.";
+      error =
+        input.type === "url"
+          ? "Enter a valid service address."
+          : "Enter a valid email address.";
     else if (input.validity.tooShort)
       error = `Use at least ${input.minLength} characters.`;
     else if (input.validity.patternMismatch)

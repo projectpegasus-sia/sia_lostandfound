@@ -283,12 +283,22 @@ export async function demoRequest(path, { method = "GET", body } = {}) {
     if (data.password !== "Demo123!")
       fail("The sign-in details are incorrect. Try again.", 401);
     if (scope === "admin") {
-      if (!["staff", "reviewer"].includes(data.name))
+      if (!["staff", "reviewer", "superadmin"].includes(data.name))
         fail("Use the demo staff name and password.", 401);
       sessions.admin = {
         admin_id: 1,
-        name: data.name === "reviewer" ? "Account reviewer" : "Campus staff",
-        role: data.name === "reviewer" ? "ac_reviewer" : "admin",
+        name:
+          data.name === "superadmin"
+            ? "Super Administrator"
+            : data.name === "reviewer"
+              ? "Account reviewer"
+              : "Campus staff",
+        role:
+          data.name === "superadmin"
+            ? "super_admin"
+            : data.name === "reviewer"
+              ? "ac_reviewer"
+              : "admin",
       };
       save();
       return { admin: clone(sessions.admin) };
@@ -354,6 +364,67 @@ export async function demoRequest(path, { method = "GET", body } = {}) {
     fail("Your account reviewer role cannot access this workspace.", 403);
   if (route === "auth/me")
     return clone(scope === "admin" ? sessions.admin : db.user);
+  if (scope === "admin" && route === "settings") {
+    if (sessions.admin.role !== "super_admin")
+      fail("Only a Super Administrator can manage settings.", 403);
+    db.settings ||= [
+      { key: "textbee_api_key", value: null, is_set: false, source: "unset" },
+      {
+        key: "textbee_base_url",
+        value: "https://api.textbee.dev",
+        is_set: true,
+        source: "environment",
+      },
+      {
+        key: "emailjs_base_url",
+        value: "https://api.emailjs.com",
+        is_set: true,
+        source: "environment",
+      },
+      {
+        key: "emailjs_service_id",
+        value: "service_campus_demo",
+        is_set: true,
+        source: "database",
+      },
+      {
+        key: "emailjs_template_id",
+        value: "template_recovery_demo",
+        is_set: true,
+        source: "database",
+      },
+      {
+        key: "emailjs_public_key",
+        value: "********",
+        is_set: true,
+        source: "environment",
+      },
+    ];
+    if (method === "GET") return clone(db.settings);
+    if (method === "PATCH") {
+      const settings = data.settings || data;
+      if (!Object.keys(settings).length) fail("No settings provided.");
+      for (const [key, value] of Object.entries(settings)) {
+        const row = db.settings.find((setting) => setting.key === key);
+        if (!row) fail("Unexpected setting key: " + key);
+        if (value !== null && typeof value !== "string")
+          fail("Setting values must be strings or null.");
+      }
+      for (const [key, value] of Object.entries(settings)) {
+        const row = db.settings.find((setting) => setting.key === key);
+        const secret = ["textbee_api_key", "emailjs_public_key"].includes(key);
+        row.is_set = value !== null && value !== "";
+        // Persist only a fixed mask for demo credentials, never entered key material.
+        row.value = row.is_set ? (secret ? "********" : value) : null;
+        row.source = "database";
+        row.updated_at = new Date().toISOString();
+        row.updated_by = sessions.admin.admin_id;
+      }
+      save();
+      return { message: "Demo settings saved. No provider was contacted." };
+    }
+    fail("This settings action is not available.", 405);
+  }
   if (route === "auth/profile" && method === "PATCH") {
     Object.assign(
       db.user,

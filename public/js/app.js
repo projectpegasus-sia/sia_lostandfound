@@ -13,7 +13,7 @@ import {
   bindForm,
 } from "./ui.js";
 const icon = (n) =>
-  `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">${{ search: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/>', arrow: '<path d="M4 12h16m-6-6 6 6-6 6"/>', pin: '<path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/>', shield: '<path d="m12 3 8 3v6c0 5-8 9-8 9s-8-4-8-9V6Z"/><path d="m8 12 3 3 5-6"/>', heart: '<path d="M20.5 5.5a5 5 0 0 0-7 0L12 7l-1.5-1.5a5 5 0 0 0-7 7L12 21l8.5-8.5a5 5 0 0 0 0-7Z"/>', check: '<path d="m5 12 4 4L19 6"/>', box: '<path d="m12 3 9 5-9 5-9-5 9-5Zm-9 5v10l9 5 9-5V8M12 13v10"/>', menu: '<path d="M4 6h16M4 12h16M4 18h16"/>', clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', user: '<circle cx="12" cy="8" r="4"/><path d="M4 22v-3a8 8 0 0 1 16 0v3"/>' }[n] || '<circle cx="12" cy="12" r="8"/>'}</svg>`;
+  `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">${{ search: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/>', arrow: '<path d="M4 12h16m-6-6 6 6-6 6"/>', pin: '<path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/>', shield: '<path d="m12 3 8 3v6c0 5-8 9-8 9s-8-4-8-9V6Z"/><path d="m8 12 3 3 5-6"/>', heart: '<path d="M20.5 5.5a5 5 0 0 0-7 0L12 7l-1.5-1.5a5 5 0 0 0-7 7L12 21l8.5-8.5a5 5 0 0 0 0-7Z"/>', check: '<path d="m5 12 4 4L19 6"/>', box: '<path d="m12 3 9 5-9 5-9-5 9-5Zm-9 5v10l9 5 9-5V8M12 13v10"/>', menu: '<path d="M4 6h16M4 12h16M4 18h16"/>', clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', phone: '<path d="M5 3h4l2 5-3 2c2 3 3 4 6 6l2-3 5 2v4c0 2-2 3-4 2C8 18 3 13 3 6c0-2 1-3 2-3Z"/>', mail: '<rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7 8 6 8-6"/>', settings: '<path d="m9 3-.6 2.2-2 .9-2-.6-1.8 3.1 1.5 1.7-.1 2.3-1.5 1.7L4.8 18l2-.6 2 .9L9.4 21H13l.6-2.2 2-.9 2 .6 1.8-3.1-1.5-1.7.1-2.3 1.5-1.7L17.2 6l-2 .6-2-.9L12.6 3Z"/><circle cx="10.8" cy="12" r="3"/>', user: '<circle cx="12" cy="8" r="4"/><path d="M4 22v-3a8 8 0 0 1 16 0v3"/>' }[n] || '<circle cx="12" cy="12" r="8"/>'}</svg>`;
 const brand = `<a class="brand" href="#home" aria-label="PUP-SPOT home"><img src="assets/spot-mark.svg" alt=""><span><b>PUP-SPOT</b><small>Campus lost & found</small></span></a>`;
 document.querySelector("#header").innerHTML =
   `<div class="container header-inner">${brand}<nav class="nav-links" id="navigation" aria-label="Main navigation"><a href="#catalog" class="active">Found items</a><a href="#how">How it works</a><a href="#saved">Saved finds</a></nav><div class="header-actions"><a class="btn ghost" href="#login">Sign in</a><a class="btn" href="#report">Report an item ${icon("arrow")}</a><button type="button" class="icon-btn theme-toggle" data-theme-toggle aria-label="Switch to dark mode" aria-pressed="false"></button><button class="icon-btn mobile-toggle" aria-label="Open navigation" aria-expanded="false" aria-controls="navigation">${icon("menu")}</button></div></div>`;
@@ -85,7 +85,7 @@ function header() {
   const mobileLinks = document.createElement("div");
   mobileLinks.className = "mobile-account";
   mobileLinks.innerHTML = isStaff
-    ? '<button class="btn ghost" data-signout="admin">Sign out of campus desk</button>'
+        ? `${admin.role === "super_admin" ? '<a href="#staff/settings">Settings</a>' : ''}<button class="btn ghost" data-signout="admin">Sign out of campus desk</button>`
     : student
       ? '<a href="#profile">My profile</a><a href="#reports">My lost reports</a><a href="#claims">My claims</a>'
       : '<a href="#login">Sign in</a><a href="#register">Create an account</a>';
@@ -220,6 +220,16 @@ function studentNav() {
 }
 function workspace(content, staff = false) {
   main.innerHTML = `<div class="container workspace">${staff ? staffNav() : studentNav()}<div class="workspace-content">${content}</div></div>`;
+  const navigation = $(".workspace-nav");
+  const current = navigation.querySelector('[aria-current="page"]');
+  if (current && navigation.scrollWidth > navigation.clientWidth) {
+    navigation.scrollLeft = Math.max(
+      0,
+      current.offsetLeft -
+        navigation.offsetLeft -
+        (navigation.clientWidth - current.offsetWidth) / 2,
+    );
+  }
   const out = $("#student-signout");
   if (out)
     out.onclick = async () => {
@@ -250,7 +260,7 @@ async function loginPage(staff = false) {
     staff
       ? "A separate workspace for authorized campus staff."
       : "Sign in to find, report, and reclaim your belongings.",
-    `${DEMO ? `<div class="notice">Demo ${staff ? "staff: <b>staff</b> (or <b>reviewer</b>)" : "student: <b>student@pup.edu.ph</b>"}<br>Password: <b>Demo123!</b></div>` : ""}<form id="login-form">${field(staff ? "name" : "identifier", staff ? "Staff name" : "Email or student number", "text", "", `required autocomplete="username"`)}${field("password", "Password", "password", "", 'required autocomplete="current-password"')}<div class="form-row-end">${staff ? "" : '<a class="text-link" href="#forgot">Forgot password?</a>'}</div>${statusMessage}${submit("Sign in")}
+    `${DEMO ? `<div class="notice">Demo ${staff ? "staff: <b>staff</b>, <b>reviewer</b>, or <b>superadmin</b>" : "student: <b>student@pup.edu.ph</b>"}<br>Password: <b>Demo123!</b></div>` : ""}<form id="login-form">${field(staff ? "name" : "identifier", staff ? "Staff name" : "Email or student number", "text", "", `required autocomplete="username"`)}${field("password", "Password", "password", "", 'required autocomplete="current-password"')}<div class="form-row-end">${staff ? "" : '<a class="text-link" href="#forgot">Forgot password?</a>'}</div>${statusMessage}${submit("Sign in")}
 <p class="form-bottom">${staff ? 'Student? <a href="#login">Use student sign in</a>' : 'New to PUP-SPOT? <a href="#register">Create an account</a>'}</p></form>${staff ? "" : '<a class="staff-entry" href="#staff-login">Campus staff? Sign in to the campus desk</a>'}`,
   );
   const form = $("#login-form");
@@ -816,6 +826,9 @@ function staffNav() {
         ["staff/inventory", "Found item inventory", "search"],
         ["staff/claims", "Ownership claims", "shield"],
         ["staff/registrations", "Registration review", "user"],
+        ...(admin?.role === "super_admin"
+          ? [["staff/settings", "Settings", "settings"]]
+          : []),
       ]
   )
     .map(
@@ -831,10 +844,189 @@ async function requireStaff() {
   go("staff-login");
   return false;
 }
+async function staffSettingsPage() {
+  if (admin.role !== "super_admin") {
+    workspace(
+      heading(
+        "Settings",
+        "Integration configuration is restricted to Super Administrators.",
+      ) +
+        empty(
+          "Super Administrator access required.",
+          "Your current staff role cannot view or change integration settings.",
+          '<a class="btn secondary" href="#staff">Back to the campus desk</a>',
+        ),
+      true,
+    );
+    return;
+  }
+  const rows = await api("admin/settings");
+  if (!Array.isArray(rows))
+    throw Error("The integration settings could not be loaded.");
+  const specifications = [
+    {
+      key: "textbee_api_key",
+      label: "TextBee API key",
+      secret: true,
+      group: "sms",
+    },
+    {
+      key: "textbee_base_url",
+      label: "TextBee base URL",
+      url: true,
+      group: "sms",
+    },
+    { key: "emailjs_service_id", label: "EmailJS service ID", group: "email" },
+    {
+      key: "emailjs_template_id",
+      label: "EmailJS template ID",
+      group: "email",
+    },
+    {
+      key: "emailjs_public_key",
+      label: "EmailJS public key",
+      secret: true,
+      group: "email",
+    },
+    {
+      key: "emailjs_base_url",
+      label: "EmailJS base URL",
+      url: true,
+      group: "email",
+    },
+  ];
+  const stored = new Map(rows.map((row) => [row.key, row]));
+  const settingField = (spec) => {
+    const row = stored.get(spec.key) || {
+      value: null,
+      is_set: false,
+      source: "unset",
+    };
+    const source =
+      {
+        database: "Saved configuration",
+        environment: "Environment",
+        unset: "Not configured",
+      }[row.source] || "Not configured";
+    const placeholder = spec.secret
+      ? row.is_set
+        ? "Configured — leave blank to keep"
+        : "Enter a new key"
+      : "";
+    const control = field(
+      spec.key,
+      spec.label,
+      spec.secret ? "password" : spec.url ? "url" : "text",
+      spec.secret ? "" : row.value || "",
+      `autocomplete="${spec.secret ? "new-password" : "off"}" placeholder="${placeholder}" ${spec.secret ? "data-setting-secret" : ""}`,
+    );
+    return `<div class="setting-field">${control}<div class="setting-meta"><span>${esc(source)}${row.is_set ? " · Value set" : ""}</span>${row.updated_at ? `<span>Updated ${formatDate(row.updated_at)}</span>` : ""}</div>${row.source === "database" && row.is_set ? `<label class="setting-clear"><input type="checkbox" id="clear-${spec.key}" data-clear-setting="${spec.key}"> Clear saved override</label>` : ""}</div>`;
+  };
+  const provider = (group, title, copy, glyph) => {
+    const fields = specifications.filter((spec) => spec.group === group);
+    const complete = fields.every((spec) => stored.get(spec.key)?.is_set);
+    return `<section class="panel settings-provider" aria-labelledby="${group}-settings-title"><div class="settings-provider-heading"><span class="record-icon">${icon(glyph)}</span><div><h2 id="${group}-settings-title">${title}</h2><p>${copy}</p></div><span class="badge ${complete ? "" : "pending"}">${complete ? "Configuration present" : "Needs configuration"}</span></div>${fields.map(settingField).join("")}</section>`;
+  };
+  workspace(
+    heading(
+      "Settings",
+      "Keep campus notification services configured and ready.",
+    ) +
+      `${DEMO ? '<div class="notice">Local demo: these settings do not contact TextBee or EmailJS. Entered keys are never stored; the demo keeps only a masked configured state.</div>' : ""}<div class="form-with-aside settings-layout"><form id="settings-form" class="settings-form">${provider("sms", "TextBee SMS", "SMS delivery through your linked TextBee gateway.", "phone")}${provider("email", "EmailJS email", "Email delivery using your connected service and message template.", "mail")}<div class="panel settings-actions"><div id="settings-changes" class="muted" role="status">No unsaved changes</div>${statusMessage}<div class="form-actions"><button class="btn secondary" id="discard-settings" type="button">Discard edits</button>${submit("Save settings")}</div></div></form><aside class="guidance"><div class="step-icon">${icon("shield")}</div><h3>Keep existing keys intact.</h3><p>Blank key fields keep the current key. Enter a new key only when replacing it.</p><p>Clearing a saved override may fall back to a value configured in the server environment. It does not necessarily turn delivery off.</p><h3>Configuration, not a connection test.</h3><p>A configured value does not confirm delivery. This page updates the existing integrations; it does not send test messages.</p></aside></div>`,
+    true,
+  );
+  const form = $("#settings-form");
+  const changes = () => {
+    const result = {};
+    for (const spec of specifications) {
+      const input = form.elements.namedItem(spec.key);
+      const row = stored.get(spec.key);
+      if (form.querySelector(`[data-clear-setting="${spec.key}"]`)?.checked) {
+        result[spec.key] = null;
+        continue;
+      }
+      const value = input.value.trim();
+      if (spec.secret) {
+        if (value) result[spec.key] = value;
+      } else if (value !== String(row?.value || "").trim())
+        result[spec.key] = value || null;
+    }
+    return result;
+  };
+  const updateChanges = () => {
+    for (const checkbox of form.querySelectorAll("[data-clear-setting]")) {
+      const input = form.elements.namedItem(checkbox.dataset.clearSetting);
+      input.disabled = checkbox.checked;
+      const toggle = input.parentElement.querySelector(".password-toggle");
+      if (toggle) toggle.disabled = checkbox.checked;
+    }
+    const count = Object.keys(changes()).length;
+    $("#settings-changes").textContent = count
+      ? `${count} unsaved ${count === 1 ? "change" : "changes"}`
+      : "No unsaved changes";
+  };
+  form.addEventListener("input", updateChanges);
+  form.addEventListener("change", updateChanges);
+  $("#discard-settings").onclick = () => {
+    form.reset();
+    form
+      .querySelectorAll("[aria-invalid]")
+      .forEach((input) => input.removeAttribute("aria-invalid"));
+    form
+      .querySelectorAll(".field-error")
+      .forEach((error) => (error.textContent = ""));
+    $(".form-status", form).textContent = "";
+    updateChanges();
+  };
+  bindForm(form, async () => {
+    const settings = changes();
+    if (!Object.keys(settings).length) {
+      $(".form-status", form).textContent = "No changes to save.";
+      return;
+    }
+    for (const spec of specifications) {
+      const value = settings[spec.key];
+      if (!value) continue;
+      let error = "";
+      if (spec.secret && value.includes("********"))
+        error = "Enter a replacement key, not a masked value.";
+      if (spec.url) {
+        try {
+          if (!["http:", "https:"].includes(new URL(value).protocol))
+            error = "Use an HTTP or HTTPS address.";
+        } catch {
+          error = "Enter a valid service address.";
+        }
+      }
+      if (error) {
+        const input = form.elements.namedItem(spec.key);
+        input.setAttribute("aria-invalid", "true");
+        $(`#${spec.key}-error`, form).textContent = error;
+        input.focus();
+        throw Error(error);
+      }
+    }
+    await api("admin/settings", { method: "PATCH", body: { settings } });
+    form
+      .querySelectorAll("[data-setting-secret]")
+      .forEach((input) => (input.value = ""));
+    await renderRoute();
+    toast(
+      DEMO
+        ? "Demo settings saved. No provider was contacted."
+        : "Settings saved.",
+    );
+  });
+  updateChanges();
+}
 async function staffPage(section = "", id = "") {
   if (!(await requireStaff())) return;
   if (admin.role === "ac_reviewer" && section !== "registrations") {
     go("staff/registrations");
+    return;
+  }
+  if (section === "settings") {
+    await staffSettingsPage();
     return;
   }
   if (section === "inventory" || section === "item") {

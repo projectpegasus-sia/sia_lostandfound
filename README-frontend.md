@@ -15,6 +15,7 @@ Keep the preview terminal running. Refresh the browser after editing files.
 - Student: `student@pup.edu.ph` / `Demo123!`
 - Staff: `staff` / `Demo123!`, through **Campus desk** in the footer
 - Account reviewer: `reviewer` / `Demo123!`
+- Super Administrator: `superadmin` / `Demo123!`; open **Settings** in the campus desk
 
 The demo uses sample records stored in your browser. It does not send messages or upload files to a server. Newly selected item photos are temporary previews and do not survive a full refresh. **Reset demo** restores sample records. Registrations demonstrate the pending-review state; they do not create real accounts. Use the supplied demo accounts to explore.
 
@@ -30,6 +31,7 @@ The demo uses sample records stored in your browser. It does not send messages o
 - Ownership claims, evidence, statuses and pickup instructions
 - Notifications and profile editing
 - Separate staff desk, searchable inventory with status filters, inventory forms, claim review and student registration review
+- Super Administrator settings for the existing TextBee and EmailJS integrations, with source indicators, explicit override clearing and masked-key handling
 - Responsive layouts, keyboard navigation and explicit loading/error/empty/success states
 
 The default item layout accepts new titles, categories, photos and statuses. The starter photos are sample content, not fixed records.
@@ -37,5 +39,7 @@ The default item layout accepts new titles, categories, photos and statuses. The
 ## Backend handoff
 
 Open `/app.html` without `?demo=1` only when serving the full repository through its PHP application. The front end then uses the existing same-origin APIs. This standalone front-end archive includes no PHP/database implementation. See the main repository README for backend setup.
+
+Settings uses the existing `GET /api/admin/settings` and `PATCH /api/admin/settings` endpoints and requires a real `super_admin` account. Only edited fields are submitted. Blank key fields retain existing keys; clearing a saved override submits `null` and may restore the server environment value. Demo mode stores only a masked configured state for keys and never contacts providers. Real database writes and message delivery still require verification in the team's configured PHP environment.
 
 See `docs/UI-IMPLEMENTATION.md` for the design system and interaction map, and `docs/FRONTEND-QA.md` for checks and verification limits.
