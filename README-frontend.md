@@ -1,0 +1,38 @@
+# PUP-SPOT front-end preview
+
+A responsive campus lost-and-found interface. This deliverable changes the front end only.
+
+## Open locally
+
+1. Install Node.js if it is not already installed.
+2. Double-click `start-preview.cmd` on Windows, or run `node scripts/preview.mjs` from this folder.
+3. Open **http://127.0.0.1:4173/app.html?demo=1**.
+
+Keep the preview terminal running. Refresh the browser after editing files.
+
+## Demo sign-in
+
+- Student: `student@pup.edu.ph` / `Demo123!`
+- Staff: `staff` / `Demo123!`, through **Campus desk** in the footer
+- Account reviewer: `reviewer` / `Demo123!`
+
+The demo uses sample records stored in your browser. It does not send messages or upload files to a server. Newly selected item photos are temporary previews and do not survive a full refresh. **Reset demo** restores sample records. Registrations demonstrate the pending-review state; they do not create real accounts. Use the supplied demo accounts to explore.
+
+## Included
+
+- Full-width image-led hero with gentle item-scene and ambient-light animation, pause/play control and reduced-motion fallback
+- Catalog, filters, saved finds and item details
+- Student sign-in, registration, password-reset screens and sign-out
+- Lost-report wizard, photo validation, matching suggestions and cancellation confirmation
+- Ownership claims, evidence, statuses and pickup instructions
+- Notifications and profile editing
+- Separate staff desk, inventory forms, claim review and student registration review
+- Responsive layouts, keyboard navigation and explicit loading/error/empty/success states
+
+The default item layout accepts new titles, categories, photos and statuses. The starter photos are sample content, not fixed records.
+
+## Backend handoff
+
+Open `/app.html` without `?demo=1` only when serving the full repository through its PHP application. The front end then uses the existing same-origin APIs. This standalone front-end archive includes no PHP/database implementation. See the main repository README for backend setup.
+
+See `docs/UI-IMPLEMENTATION.md` for the design system and interaction map, and `docs/FRONTEND-QA.md` for checks and verification limits.

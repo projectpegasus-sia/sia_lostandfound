@@ -1,0 +1,59 @@
+# Front-end QA report
+
+Date: 8 December 2026. Scope: local front-end preview in Chromium with explicitly labeled sample data. This is not a live backend or production certification.
+
+## Results
+
+The primary browser suite passed 51 checks, with zero JavaScript runtime exceptions during the tested flows. A service-failure pass passed 9 checks for recoverable errors and retry behavior. A second pass passed 11 checks for registration, dynamic new items, mobile staff logout, keyboard skip navigation and rapid route changes. These checks use rendered controls and observe the resulting page and state.
+
+| Area                | Executed checks                                                                                                                                                           |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Landing             | Noninteractive item scene; visible pause control; links to the selected find in the catalog; no horizontal overflow; hero geometry remains stable after scrolling         |
+| Sign-in             | Empty required fields; incorrect password; successful sign-in; return to the selected item                                                                                |
+| Catalog             | Seeded records; no-results state; reset; category filtering                                                                                                               |
+| Saved finds         | Correct selected record; account-scoped shortlist; unsave; empty state                                                                                                    |
+| Lost report         | Missing required fields; Back preserves the draft; future date rejection; file type validation; photo preview and removal; complete submission                            |
+| Report cancellation | Escape dismisses confirmation; confirmed action changes the selected record                                                                                               |
+| Ownership claim     | Evidence required; correct item; confirmed submission; duplicate pending claim rejected                                                                                   |
+| Profile             | Invalid email rejected; successful change confirmation                                                                                                                    |
+| Notifications       | Read-all changes state and persists                                                                                                                                       |
+| Staff               | Separate sign-in; correct inventory-row edit targets; item edits; selected claim evidence; approval confirmation; student pickup notice; registration rejection; sign-out |
+| Account reviewer    | Inventory route is redirected to the permitted registration-review workspace                                                                                              |
+| Registration        | Required fields; password mismatch; submitted registration remains pending                                                                                                |
+| New item            | New title appears in inventory and landing highlights; uploaded image is used rather than a seed image; image is contained; long title fits 320px                         |
+| Mobile              | Navigation open / Escape close; staff sign-out available; no overflow on home, catalog, report, claims and profile at 320px                                               |
+| Keyboard            | Skip link focuses main content without accidentally routing to a missing page                                                                                             |
+| Service failures    | Mocked 503 responses for cancellation, notification updates, profile edits and registration upload; controls re-enable; input and selected photo remain; retry succeeds   |
+| Async navigation    | A pending catalog request does not replace a newer profile view                                                                                                           |
+| Motion              | CTA reveals on scroll and remains visible; scroll progress updates; hero stays within the viewport; reduced-motion disables the image entrance and leaves content visible |
+
+Automated axe-core WCAG A/AA checks reported zero violations on home, catalog, student login, registration, report, claims, profile and staff login. This does not replace a complete assistive-technology audit. The full-width hero was also checked at 1440, 1024, 768, 390 and 320 pixels for horizontal overflow, motion-control visibility, full-width geometry and stable dimensions during scrolling, plus a separate reduced-motion and accessibility check.
+
+## Fixed during implementation
+
+- Search icon overlapped placeholder text because a general input selector had higher specificity. Search padding now wins explicitly.
+- Mobile staff sign-out was hidden with desktop header actions. The mobile menu exposes the staff action separately.
+- Clicking the skip link would have changed the hash to an unknown route. It now focuses main content directly.
+- A slower earlier route could have replaced a newer view. API responses carry a view generation, and stale responses are ignored.
+- Editing a sample inventory item cleared its existing photo references. Existing images are retained.
+- Sample photo tiles could distort in rectangular slots. The atlas uses square geometry, while uploaded photographs use containment.
+- The user requested removal of the hero�s item markers. The final design uses gentle scene motion and ambient lighting with a visible pause control instead.
+- The full-width hero separates white headline text from its image with a dark gradient and gives the primary action a light green background and darker text.
+- Async confirmation/read-all failure handlers now retain their button reference across awaits, so a failed action can be retried without a runtime exception.
+- Form failure states missing from the prototype are represented in the website, including inline validation and upload feedback.
+
+## Not verified
+
+- Real PHP/PostgreSQL authentication, authorization, writes, matching scores, account approval and image storage. No backend files were changed for this assignment.
+- Actual email/SMS delivery or password-reset codes. Demo mode sends nothing.
+- Exact Figma visual fidelity: detailed screen/asset reads hit the connected Starter-plan quota; the user authorized a redesign.
+- Real-device GPU performance, Safari/Firefox behavior, screen-reader usability and a full WCAG conformance audit. Browser checks used Chromium on this computer.
+- Security guarantees from client-side code. UI role restrictions supplement, and cannot replace, the existing server checks.
+
+## Practical next improvements
+
+1. Connect and verify these front-end flows against the team's configured backend using disposable test accounts.
+2. Replace sample imagery with actual found-item photographs through the existing image endpoints.
+3. Run a short real-phone and assistive-technology pass before release.
+
+No known blocking front-end issue remained in the executed checks. This report does not assert that software can be guaranteed free of every bug.

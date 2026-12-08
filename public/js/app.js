@@ -1,593 +1,1278 @@
-(() => {
-  const API = window.location.origin + "/api/public";
-  const ADMIN_API =
-    window.location.protocol +
-    "//" +
-    window.location.hostname +
-    ":8001/api/admin";
-  const LOCATIONS = [
-    "Library",
-    "Computer Laboratory",
-    "Covered Court",
-    "Canteen",
-    "Room 101",
-    "Room 102",
-    "Room 103",
-    "Room 104",
-    "Room 201",
-    "Room 202",
-    "Room 203",
-    "Room 204",
-    "Room 301",
-    "Room 302",
-    "Room 303",
-    "Room 304",
-    "AVR 101",
-    "AVR 102",
-    "AVR 201",
-    "AVR 202",
-    "Main Gate / Guardhouse",
-    "Student Lounge (Main Gate)",
-    "Student Lounge (Admin)",
-    "Student Lounge (Eco Park)",
-    "Eco-Park",
-    "Eco-Park Washroom",
-    "1st Floor Washroom",
-    "2nd Floor Washroom",
-  ];
-  const $ = (s, root = document) => root.querySelector(s);
-  const state = { items: [], categories: [] };
-  const toast = (message) => {
-    const el = $("#toast");
-    el.textContent = message;
-    el.classList.add("show");
-    setTimeout(() => el.classList.remove("show"), 3200);
+import { api, DEMO, beginView } from "./api.js";
+import {
+  esc,
+  today,
+  formatDate,
+  imageSource,
+  options,
+  field,
+  selectField,
+  textField,
+  validateFiles,
+  validate,
+  bindForm,
+} from "./ui.js";
+const icon = (n) =>
+  `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">${{ search: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/>', arrow: '<path d="M4 12h16m-6-6 6 6-6 6"/>', pin: '<path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/>', shield: '<path d="m12 3 8 3v6c0 5-8 9-8 9s-8-4-8-9V6Z"/><path d="m8 12 3 3 5-6"/>', heart: '<path d="M20.5 5.5a5 5 0 0 0-7 0L12 7l-1.5-1.5a5 5 0 0 0-7 7L12 21l8.5-8.5a5 5 0 0 0 0-7Z"/>', check: '<path d="m5 12 4 4L19 6"/>', box: '<path d="m12 3 9 5-9 5-9-5 9-5Zm-9 5v10l9 5 9-5V8M12 13v10"/>', menu: '<path d="M4 6h16M4 12h16M4 18h16"/>', clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', user: '<circle cx="12" cy="8" r="4"/><path d="M4 22v-3a8 8 0 0 1 16 0v3"/>' }[n] || '<circle cx="12" cy="12" r="8"/>'}</svg>`;
+const brand = `<a class="brand" href="#home" aria-label="PUP-SPOT home"><img src="assets/spot-mark.svg" alt=""><span><b>PUP-SPOT</b><small>Campus lost & found</small></span></a>`;
+document.querySelector("#header").innerHTML =
+  `<div class="container header-inner">${brand}<nav class="nav-links" id="navigation" aria-label="Main navigation"><a href="#catalog" class="active">Found items</a><a href="#how">How it works</a><a href="#saved">Saved finds</a></nav><div class="header-actions"><a class="btn ghost" href="#login">Sign in</a><a class="btn" href="#report">Report an item ${icon("arrow")}</a><button class="icon-btn mobile-toggle" aria-label="Open navigation" aria-expanded="false" aria-controls="navigation">${icon("menu")}</button></div></div>`;
+document.querySelector("#footer").innerHTML =
+  `<div class="container footer-inner">${brand}<p>A little community. A lot of happy reunions.</p><div class="footer-links"><a href="#how">How it works</a><a href="#staff-login">Campus desk ${icon("arrow")}</a></div></div>`;
+function landing() {
+  document.querySelector("#main").innerHTML =
+    `<section class="hero"><div class="container hero-grid"><div class="hero-copy fade-in"><div class="campus-note"><i></i> A helping hand for the PUP community</div><h1>Good things find <br>their way back.</h1><p>Your everyday essentials. Your favorite little things. Let’s get them back where they belong.</p><div class="actions"><a class="btn" href="#catalog">Find your belongings ${icon("search")}</a><a class="btn secondary" href="#report">Report a lost item</a></div><div class="hero-footnote">${icon("shield")} Campus verified. Community powered.</div></div><div class="hero-board fade-in" aria-label="Campus recovery scene"></div></div></section><div class="trust-band"><div class="container trust-items"><span>${icon("shield")} Verified campus community</span><span>${icon("box")} Safe at the lost & found desk</span><span>${icon("user")} Ownership checked before pickup</span></div></div><section class="section" id="catalog-preview"><div class="container"><div class="section-title"><div><h2>Looking for something?</h2><p>It might already be waiting for you.</p></div><a class="text-link" href="#catalog">Explore all finds ${icon("arrow")}</a></div><div class="filters"><label class="search">${icon("search")}<input id="home-search" type="search" aria-label="Search found items" placeholder="Try ‘bottle’, ‘wallet’, or a place on campus"></label><a class="btn secondary" href="#catalog">Browse the catalog ${icon("arrow")}</a></div><div class="chips"><a class="chip active" href="#catalog">All finds</a><a class="chip" href="#catalog?category=2">Wallets</a><a class="chip" href="#catalog?category=4">Keys</a><a class="chip" href="#catalog?category=3">Electronics</a><a class="chip" href="#catalog?category=5">Bags</a><a class="chip" href="#catalog?category=6">School essentials</a></div><div class="item-grid"></div><div class="cta-band"><div><h2>Haven’t spotted it yet?</h2><p>Tell us what’s missing. We’ll help you look for a match.</p></div><a class="btn light" href="#report">Report a lost item ${icon("arrow")}</a></div></div></section><section class="section how-section" id="how-section"><div class="container"><div class="section-title"><div><h2>A simpler way back.</h2><p>From that “where did I leave it?” to “found it.”</p></div></div><div class="steps"><div><div class="step-icon">${icon("search")}</div><h3>Look around, online.</h3><p>Browse the campus finds. A familiar detail might be all it takes.</p></div><div><div class="step-icon">${icon("shield")}</div><h3>Show us it’s yours.</h3><p>Share the details only you would know. We’ll review your ownership claim.</p></div><div><div class="step-icon">${icon("box")}</div><h3>Pick up. Carry on.</h3><p>Once approved, bring your student ID and claim reference to the campus desk.</p></div></div></div></section>`;
+}
+const $ = (selector, root = document) => root.querySelector(selector);
+const main = $("#main");
+let student = null,
+  admin = null,
+  items = [],
+  categories = [],
+  locations = [],
+  routeVersion = 0,
+  revealObserver;
+let reportDraft = {},
+  reportFiles = [],
+  reportStep = 1;
+let toastTimer;
+const go = (route) => {
+  location.hash = route;
+};
+function toast(text) {
+  clearTimeout(toastTimer);
+  $("#toast").textContent = text;
+  $("#toast").classList.add("show");
+  toastTimer = setTimeout(() => $("#toast").classList.remove("show"), 3500);
+}
+const badge = (status) =>
+  `<span class="badge ${esc(status)}">${esc({ unclaimed: "Awaiting owner", pending: "Under review", approved: "Approved for pickup", rejected: "Not approved", active: "Active", cancelled: "Cancelled", claimed: "Reunited", archived: "Archived", read: "Read", unread: "New" }[status] || status)}</span>`;
+const empty = (title, copy, action = "") =>
+  `<div class="empty-state">${icon("search")}<h3>${esc(title)}</h3><p>${esc(copy)}</p>${action}</div>`;
+const statusMessage =
+  '<div class="form-status" role="status" aria-live="polite"></div>';
+const submit = (label = "Save changes") =>
+  `<button class="btn" type="submit">${label} ${icon("arrow")}</button>`;
+const routeParts = () => {
+  const hash = location.hash.slice(1) || "home";
+  const [path, query = ""] = hash.split("?");
+  return { path, params: new URLSearchParams(query) };
+};
+function header() {
+  const isStaff = routeParts().path.startsWith("staff") && admin;
+  $("#header").innerHTML =
+    `<div class="container header-inner">${brand}<nav class="nav-links" id="navigation" aria-label="Main navigation">${isStaff ? '<a href="#staff">Campus desk</a><a href="#staff/registrations">Registration review</a>' : '<a href="#catalog">Found items</a><a href="#how">How it works</a><a href="#saved">Saved finds</a>'}</nav><div class="header-actions">${isStaff ? `<span class="account-label">${esc(admin.name)}</span><button class="btn ghost" data-signout="admin">Sign out</button>` : student ? `<a class="icon-btn" href="#notifications" aria-label="Notifications">${icon("clock")}</a><a class="btn ghost" href="#profile">${esc(student.full_name.split(" ")[0])}</a><a class="btn" href="#report">Report an item ${icon("arrow")}</a>` : '<a class="btn ghost" href="#login">Sign in</a><a class="btn" href="#report">Report an item ' + icon("arrow") + "</a>"}<button class="icon-btn mobile-toggle" aria-label="Open navigation" aria-expanded="false" aria-controls="navigation">${icon("menu")}</button></div></div>`;
+  $(".mobile-toggle").onclick = (e) => {
+    const button = e.currentTarget;
+    const open = button.getAttribute("aria-expanded") !== "true";
+    button.setAttribute("aria-expanded", String(open));
+    $("#navigation").classList.toggle("open", open);
   };
-  async function request(url, options = {}) {
-    const res = await fetch(url, options);
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok)
-      throw new Error(
-        data.message || data.error || "The request could not be completed.",
-      );
-    return data;
-  }
-  function message(form, text, error = false) {
-    const el = $(".form-message", form);
-    el.textContent = text;
-    el.classList.toggle("error", error);
-  }
-  function esc(value) {
-    return String(value ?? "").replace(
-      /[&<>"']/g,
-      (c) =>
-        ({
-          "&": "&amp;",
-          "<": "&lt;",
-          ">": "&gt;",
-          '"': "&quot;",
-          "'": "&#39;",
-        })[c],
+  const mobileLinks = document.createElement("div");
+  mobileLinks.className = "mobile-account";
+  mobileLinks.innerHTML = isStaff
+    ? '<button class="btn ghost" data-signout="admin">Sign out of campus desk</button>'
+    : student
+      ? '<a href="#profile">My profile</a><a href="#reports">My lost reports</a><a href="#claims">My claims</a>'
+      : '<a href="#login">Sign in</a><a href="#register">Create an account</a>';
+  $("#navigation").append(mobileLinks);
+  const active = routeParts().path.split("/")[0];
+  document
+    .querySelectorAll("#navigation a")
+    .forEach((a) => a.classList.toggle("active", a.hash === "#" + active));
+  document.querySelectorAll("[data-signout]").forEach(
+    (button) =>
+      (button.onclick = async () => {
+        button.disabled = true;
+        try {
+          await api("admin/auth/logout", { method: "POST" });
+          admin = null;
+          go("staff-login");
+          toast("Signed out of the campus desk.");
+        } catch (e) {
+          toast(e.message);
+          button.disabled = false;
+        }
+      }),
+  );
+}
+function savedIds() {
+  try {
+    const ids = JSON.parse(
+      localStorage.getItem(
+        `pup-saved-${DEMO ? "demo" : "live"}-${student?.user_id}`,
+      ) || "[]",
     );
+    return Array.isArray(ids) ? ids.filter(Number.isInteger) : [];
+  } catch {
+    return [];
   }
-  function fillSelects() {
-    const opts = state.categories
-      .map(
-        (c) =>
-          '<option value="' +
-          esc(c.category_id) +
-          '">' +
-          esc(c.name) +
-          "</option>",
-      )
-      .join("");
-    $(".category-options").innerHTML =
-      '<option value="">Choose category</option>' + opts;
-    $("#category-filter").innerHTML =
-      '<option value="">All categories</option>' + opts;
-    document
-      .querySelectorAll(".location-options")
-      .forEach(
-        (s) =>
-          (s.innerHTML =
-            '<option value="">Choose campus location (optional)</option>' +
-            LOCATIONS.map((x) => "<option>" + esc(x) + "</option>").join("")),
-      );
-  }
-  function imageUrl(item) {
-    const img = Array.isArray(item.images) && item.images[0];
-    if (!img) return "";
-    const url = img.url || "";
-    return url.startsWith("http") ? url : window.location.origin + url;
-  }
-  function render() {
-    const q = $("#search-input").value.trim().toLowerCase(),
-      cat = $("#category-filter").value,
+}
+function isSaved(id) {
+  return savedIds().includes(Number(id));
+}
+function itemImage(item) {
+  const tile = [
+    "bottle",
+    "wallet",
+    "headphones",
+    "keys",
+    "backpack",
+    "notebook",
+    "umbrella",
+    "charger",
+  ].indexOf(item.illustration);
+  if (DEMO && tile >= 0)
+    return `<div class="catalog-photo" role="img" aria-label="${esc(item.title)} — sample image" style="--tile-x:${((tile % 4) * 100) / 3}%;--tile-y:${tile < 4 ? 0 : 100}%"></div>`;
+  const src = imageSource(item.images?.[0]?.url);
+  return src
+    ? `<img src="${src}" alt="${esc(item.title)}${DEMO ? " — sample illustration" : ""}" loading="lazy" width="300" height="280">`
+    : `<div class="no-image">${icon("box")}<span>No photo available</span></div>`;
+}
+function itemCard(item) {
+  return `<article class="item-card reveal"><div class="item-visual" ${DEMO ? 'style="background:' + esc(item.color || "#eeecf1") + '"' : ""}><a href="#item/${Number(item.item_id)}">${itemImage(item)}</a><button class="icon-btn ${isSaved(item.item_id) ? "selected" : ""}" data-save="${Number(item.item_id)}" aria-pressed="${isSaved(item.item_id)}" aria-label="${isSaved(item.item_id) ? "Unsave" : "Save"} ${esc(item.title)}">${icon("heart")}</button></div><div class="item-info"><span class="category-label">${esc(item.category_name || categories.find((x) => Number(x.category_id) === Number(item.category_id))?.name || "Campus find")}</span><h3><a href="#item/${Number(item.item_id)}">${esc(item.title)}</a></h3><p>${icon("pin")} ${esc(item.location_found || locations.find((x) => Number(x.location_id) === Number(item.location_id))?.name || "Campus desk")}</p><div class="item-bottom"><span>${formatDate(item.date_found)}</span>${badge(item.status || "unclaimed")}</div></div></article>`;
+}
+function bindSaves() {
+  document.querySelectorAll("[data-save]").forEach(
+    (b) =>
+      (b.onclick = () => {
+        if (!student) {
+          go("login?next=" + encodeURIComponent(routeParts().path));
+          return;
+        }
+        const id = Number(b.dataset.save);
+        let ids = savedIds();
+        const exists = ids.includes(id);
+        ids = exists ? ids.filter((x) => x !== id) : [...ids, id];
+        try {
+          localStorage.setItem(
+            `pup-saved-${DEMO ? "demo" : "live"}-${student.user_id}`,
+            JSON.stringify(ids),
+          );
+        } catch {
+          toast("Could not save this find. Browser storage is unavailable.");
+          return;
+        }
+        b.classList.toggle("selected", !exists);
+        b.setAttribute("aria-pressed", String(!exists));
+        b.setAttribute(
+          "aria-label",
+          `${exists ? "Save" : "Unsave"} ${items.find((x) => Number(x.item_id) === id)?.title || "item"}`,
+        );
+        toast(
+          exists
+            ? "Removed from saved finds."
+            : "Saved. Find it again in Saved finds.",
+        );
+        if (routeParts().path === "saved") renderRoute();
+      }),
+  );
+}
+async function lookups(scope = "public") {
+  const [c, l] = await Promise.all([
+    api(scope + "/categories"),
+    api(scope + "/locations"),
+  ]);
+  categories = Array.isArray(c) ? c : [];
+  locations = Array.isArray(l) ? l : [];
+}
+function requireStudent(next = routeParts().path) {
+  if (student) return true;
+  go("login?next=" + encodeURIComponent(next));
+  return false;
+}
+function studentNav() {
+  return `<aside class="workspace-nav"><p class="nav-caption">Your recovery space</p>${[
+    ["catalog", "Found items", "search"],
+    ["saved", "Saved finds", "heart"],
+    ["reports", "My lost reports", "box"],
+    ["claims", "My claims", "shield"],
+    ["notifications", "Notifications", "clock"],
+    ["profile", "My profile", "user"],
+  ]
+    .map(
+      ([url, label, i]) =>
+        `<a class="${routeParts().path.split("/")[0] === url ? "active" : ""}" href="#${url}">${icon(i)}${label}</a>`,
+    )
+    .join(
+      "",
+    )}<button class="nav-signout" id="student-signout">Sign out ${icon("arrow")}</button><div class="nav-help"><strong>Need a helping hand?</strong><p>Visit your campus lost & found desk with your student ID.</p></div></aside>`;
+}
+function workspace(content, staff = false) {
+  main.innerHTML = `<div class="container workspace">${staff ? staffNav() : studentNav()}<div class="workspace-content">${content}</div></div>`;
+  const out = $("#student-signout");
+  if (out)
+    out.onclick = async () => {
+      out.disabled = true;
+      try {
+        await api("public/auth/logout", { method: "POST" });
+        student = null;
+        reportDraft = {};
+        reportFiles = [];
+        go("home");
+        toast("You’re signed out.");
+      } catch (e) {
+        toast(e.message);
+        out.disabled = false;
+      }
+    };
+}
+function heading(title, copy, action = "") {
+  return `<div class="page-heading"><div><h1>${esc(title)}</h1><p>${esc(copy)}</p></div>${action}</div>`;
+}
+function formPanel(title, copy, content, wide = false) {
+  main.innerHTML = `<section class="auth-page container"><div class="auth-intro"><a class="text-link" href="#home">← Back to the community</a><div><span class="campus-note"><i></i> Your campus. Looking out for you.</span><h1>Less lost.<br>More found.</h1><p>The little things make a big difference. Let’s bring yours home.</p><div class="auth-illustration"><img src="assets/backpack.svg" alt="Illustrated canvas backpack" width="300" height="280"></div></div><small>PUP-SPOT · Campus lost & found</small></div><div class="auth-card ${wide ? "wide" : ""}"><h2>${esc(title)}</h2><p class="form-lede">${esc(copy)}</p>${content}</div></section>`;
+}
+async function loginPage(staff = false) {
+  const next = routeParts().params.get("next") || "catalog";
+  formPanel(
+    staff ? "Campus desk sign in" : "Welcome back.",
+    staff
+      ? "A separate workspace for authorized campus staff."
+      : "Sign in to find, report, and reclaim your belongings.",
+    `${DEMO ? `<div class="notice">Demo ${staff ? "staff: <b>staff</b> (or <b>reviewer</b>)" : "student: <b>student@pup.edu.ph</b>"}<br>Password: <b>Demo123!</b></div>` : ""}<form id="login-form">${field(staff ? "name" : "identifier", staff ? "Staff name" : "Email or student number", "text", "", `required autocomplete="username"`)}${field("password", "Password", "password", "", 'required autocomplete="current-password"')}<div class="form-row-end">${staff ? "" : '<a class="text-link" href="#forgot">Forgot password?</a>'}</div>${statusMessage}${submit("Sign in")}
+<p class="form-bottom">${staff ? 'Student? <a href="#login">Use student sign in</a>' : 'New to PUP-SPOT? <a href="#register">Create an account</a>'}</p></form>${staff ? "" : '<a class="staff-entry" href="#staff-login">Campus staff? Sign in to the campus desk</a>'}`,
+  );
+  const form = $("#login-form");
+  bindForm(form, async (data) => {
+    const result = await api(`${staff ? "admin" : "public"}/auth/login`, {
+      method: "POST",
+      body: Object.fromEntries(data),
+    });
+    if (staff) {
+      admin = result.admin;
+      go(admin.role === "ac_reviewer" ? "staff/registrations" : "staff");
+    } else {
+      student = result.user;
+      go(next.startsWith("staff") ? "catalog" : next);
+    }
+    toast("Welcome back.");
+  });
+}
+async function registerPage() {
+  formPanel(
+    "Join your campus community.",
+    "Create an account. Your campus desk will verify your student ID before you can sign in.",
+    `<form id="register-form"><div class="form-grid">${field("full_name", "Full name", "text", "", 'required maxlength="150" autocomplete="name"')}${field("student_number", "Student number", "text", "", 'required maxlength="50" placeholder="2023-00001-MN-0"')}</div>${field("email", "Email address", "email", "", 'required autocomplete="email"')}${field("phone_number", "Mobile number (optional)", "tel", "", 'pattern="(09[0-9]{9}|\\+639[0-9]{9})" placeholder="09XXXXXXXXX" autocomplete="tel"')}${selectField(
+      "default_contact_pref",
+      "Preferred contact",
+      options(
+        [
+          { v: "email", n: "Email" },
+          { v: "sms", n: "SMS" },
+        ],
+        "v",
+        "n",
+        "email",
+      ),
+      "required",
+    )}<div class="form-grid">${field("password", "Password", "password", "", 'required minlength="8" autocomplete="new-password"')}${field("confirm_password", "Confirm password", "password", "", 'required autocomplete="new-password"')}</div><p class="field-hint">Use at least 8 characters. SMS contact requires a mobile number.</p>${uploadField("student_id", "Student ID photo", true, false)}<p class="field-hint">Your ID is used for verification by authorized reviewers. ${DEMO ? "Demo uploads stay in this browser session; no photo is saved or sent." : ""}</p>${statusMessage}${submit("Submit for review")}<p class="form-bottom">Already registered? <a href="#login">Sign in</a></p></form>`,
+    true,
+  );
+  bindUpload($("#register-form"));
+  bindForm($("#register-form"), async (data) => {
+    if (data.get("default_contact_pref") === "sms" && !data.get("phone_number"))
+      throw Error("Enter a mobile number for SMS updates.");
+    await api("public/auth/register", { method: "POST", body: data });
+    go("registration-pending");
+  });
+}
+function successPage(title, copy, actions, code = "") {
+  main.innerHTML = `<section class="container success-page fade-in"><div class="success-mark">${icon("check")}</div><h1>${esc(title)}</h1><p>${esc(copy)}</p>${code ? `<div class="reference"><small>Your reference</small><strong>${esc(code)}</strong></div>` : ""}<div class="actions">${actions}</div></section>`;
+}
+function forgotPage(reset = false) {
+  formPanel(
+    reset ? "Set a new password." : "Let’s get you back in.",
+    reset
+      ? "Enter the six-digit code sent to your email or phone. Codes expire in 10 minutes."
+      : "Enter your email or student number to request a reset code.",
+    `<form id="reset-form">${reset ? field("token", "Reset code", "text", "", 'required pattern="[0-9]{6}" inputmode="numeric" maxlength="6" autocomplete="one-time-code"') + field("password", "New password", "password", "", 'required minlength="8" autocomplete="new-password"') + field("confirm_password", "Confirm password", "password", "", 'required autocomplete="new-password"') : field("identifier", "Email or student number", "text", "", 'required autocomplete="username"')}${DEMO ? '<div class="notice">This front-end demo does not send reset codes or change passwords. Use Demo123! for the sample account.</div>' : ""}${statusMessage}${submit(reset ? "Reset password" : "Request reset code")}<p class="form-bottom"><a href="#login">Back to sign in</a>${reset ? "" : ' · <a href="#reset-password">Already have a code?</a>'}</p></form>`,
+  );
+  bindForm($("#reset-form"), async (data) => {
+    const result = await api(
+      "public/auth/" + (reset ? "reset-password" : "forgot-password"),
+      { method: "POST", body: Object.fromEntries(data) },
+    );
+    if (reset) {
+      go("login");
+      toast(result.message);
+    } else {
+      const el = $(".form-status");
+      el.textContent = result.message;
+      el.classList.add("success");
+    }
+  });
+}
+async function catalogPage(saved = false) {
+  if (!requireStudent()) return;
+  await lookups();
+  items = await api("public/items");
+  if (!Array.isArray(items))
+    throw Error("The catalog response could not be loaded.");
+  const { params } = routeParts();
+  const content =
+    heading(
+      saved ? "Saved finds" : "The campus recovery board",
+      saved
+        ? "A little shortlist of familiar things. Saved on this browser for your account."
+        : "Have a look around. Something familiar might be waiting for you.",
+      `<a class="btn" href="#report">Report a lost item ${icon("arrow")}</a>`,
+    ) +
+    `<div class="catalog-tools"><div class="filters"><label class="search">${icon("search")}<input id="search-input" type="search" aria-label="Search found items" placeholder="Search a name, detail, or place" value="${esc(params.get("q") || "")}"></label><button class="btn secondary" id="toggle-filters" aria-expanded="false" aria-controls="more-filters">Filters</button></div><div class="chips" id="category-chips"><button class="chip ${!params.get("category") ? "active" : ""}" data-category="">All finds</button>${categories.map((c) => `<button class="chip ${String(c.category_id) === params.get("category") ? "active" : ""}" data-category="${Number(c.category_id)}">${esc(c.name)}</button>`).join("")}</div><div id="more-filters" class="more-filters" hidden>${selectField("location-filter", "Found at", options(locations, "location_id", "name", "", "All campus locations"))}${field("date-filter", "Date found", "date", "", 'max="' + today() + '"')}<button class="btn ghost" id="reset-filters">Reset filters</button></div><div class="results-summary" id="results-summary" role="status"></div></div><div class="item-grid" id="item-grid"></div>`;
+  if (saved) workspace(content);
+  else
+    main.innerHTML = `<section class="container section">${content}</section>`;
+  let category = params.get("category") || "";
+  const render = () => {
+    const q = $("#search-input").value.trim().toLowerCase();
+    const location = $("#location-filter").value,
       date = $("#date-filter").value;
-    const rows = state.items.filter(
+    const list = items.filter(
       (i) =>
+        (!saved || isSaved(i.item_id)) &&
+        (!category || String(i.category_id) === category) &&
+        (!location || String(i.location_id) === location) &&
+        (!date || String(i.date_found).slice(0, 10) === date) &&
         (!q ||
-          [i.title, i.description, i.location_found].some((v) =>
-            String(v || "")
+          [i.title, i.description, i.location_found].some((x) =>
+            String(x || "")
               .toLowerCase()
               .includes(q),
-          )) &&
-        (!cat || String(i.category_id) === cat) &&
-        (!date || String(i.date_found || "").slice(0, 10) === date),
+          )),
     );
-    $("#result-count").textContent = rows.length;
-    const grid = $("#item-grid");
-    grid.replaceChildren();
-    if (!rows.length) {
-      grid.innerHTML =
-        '<div class="empty-state">No items match those filters. Try a different search or reset your filters.</div>';
-      return;
-    }
-    rows.forEach((item) => {
-      const card = document.createElement("article");
-      card.className = "item-card";
-      card.tabIndex = 0;
-      card.setAttribute("role", "button");
-      card.setAttribute("aria-label", "View details for " + (item.title || "found item"));
-      const img = imageUrl(item);
-      card.innerHTML =
-        '<div class="item-image">' +
-        (img
-          ? '<img loading="lazy" src="' +
-            esc(img) +
-            '" alt="' +
-            esc(item.title || "Found item") +
-            '">'
-          : '<span class="image-placeholder">◇</span>') +
-        '<span class="status-pill">Unclaimed</span></div><div class="item-body"><span class="item-category">' +
-        esc(
-          item.category_name ||
-            state.categories.find(
-              (c) => String(c.category_id) === String(item.category_id),
-            )?.name ||
-            "Found property",
-        ) +
-        "</span><h3>" +
-        esc(item.title || "Untitled item") +
-        '</h3><p class="item-description">' +
-        esc(item.description || "No description provided.") +
-        '</p><div class="item-meta"><span>⌖ ' +
-        esc(item.location_found || "Campus") +
-        "</span><span>◷ " +
-        esc(item.date_found || "Date unavailable") +
-        '</span></div><button class="button button-primary claim-button" type="button">Claim this item <span>↗</span></button></div>';
-      $(".claim-button", card).addEventListener("click", (event) => { event.stopPropagation(); openClaim(item); });
-      card.addEventListener("click", () => openItemDetails(item));
-      card.addEventListener("keydown", (event) => {
-        if (event.target === card && (event.key === "Enter" || event.key === " ")) {
-          event.preventDefault();
-          openItemDetails(item);
-        }
-      });
-      grid.append(card);
-    });
-  }
-  async function loadCatalog() {
-    const status = $("#catalog-status");
-    status.textContent = "Loading found items…";
-    try {
-      const [items, cats] = await Promise.all([
-        request(API + "/items"),
-        request(API + "/categories"),
-      ]);
-      state.items = Array.isArray(items) ? items : [];
-      state.categories = Array.isArray(cats) ? cats : [];
-      fillSelects();
-      render();
-      status.textContent =
-        "Showing currently unclaimed items from the campus catalog.";
-    } catch (e) {
-      status.textContent = "The catalog could not be loaded. " + e.message;
-      $("#item-grid").innerHTML =
-        '<div class="empty-state">We could not connect to the catalog. Please refresh or try again shortly.</div>';
-    }
-  }
-  function openDialog(id) {
-    const d = document.getElementById(id);
-    if (d && !d.open) d.showModal();
-  }
-  function openItemDetails(item) {
-    const gallery = Array.isArray(item.images) ? item.images : [];
-    const images = gallery.length
-      ? '<div class="public-item-gallery">' + gallery.map((entry) => {
-          const url = entry.url || "";
-          const src = url.startsWith("http") ? url : window.location.origin + url;
-          return '<button type="button" class="public-image-preview-trigger" data-preview-image="' + esc(src) + '" aria-label="View photo larger"><img src="' + esc(src) + '" alt="' + esc(item.title || "Found item") + ' photo"></button>';
-        }).join("") + "</div>"
-      : '<div class="public-item-no-image">No photo available</div>';
-    const category = item.category_name || state.categories.find((c) => String(c.category_id) === String(item.category_id))?.name || "Found property";
-    $("#item-detail-content").innerHTML = images +
-      '<div class="public-item-detail"><span class="item-category">' + esc(category) + '</span><h3>' + esc(item.title || "Found item") + '</h3>' +
-      '<p>' + esc(item.description || "No description provided.") + '</p><dl>' +
-      '<dt>Location found</dt><dd>' + esc(item.location_found || "Not specified") + '</dd>' +
-      '<dt>Date found</dt><dd>' + esc(item.date_found || "Not available") + '</dd>' +
-      '<dt>Time found</dt><dd>' + esc(item.time_found || "Not available") + '</dd>' +
-      '<dt>Status</dt><dd><span class="status-pill">Unclaimed</span></dd></dl>' +
-      '<button type="button" class="button button-primary" id="detail-claim-button">Claim this item <span>↗</span></button></div>';
-    $("#item-detail-title").textContent = item.title || "Found item details";
-    $("#detail-claim-button").addEventListener("click", () => {
-      closeDialogs();
-      openClaim(item);
-    });
-    openDialog("item-detail-dialog");
-  }
-  function closeDialogs() {
-    document.querySelectorAll("dialog[open]").forEach((d) => d.close());
-  }
-  function validFiles(input, required = true) {
-    const f = Array.from(input.files || []);
-    if (!f.length && required) return "Please attach at least one image.";
-    if (f.length > 5) return "You can attach up to five images.";
-    if (
-      f.some((x) => !["image/jpeg", "image/png", "image/webp"].includes(x.type))
-    )
-      return "Use JPG, PNG or WebP images only.";
-    if (f.some((x) => x.size < 1 || x.size > 5 * 1024 * 1024))
-      return "Each image must be 5 MB or smaller.";
-    return "";
-  }
-  document.querySelectorAll("input[type=file]").forEach((input) =>
-    input.addEventListener("change", () => {
-      const box = input.parentElement.querySelector(".file-list");
-      const error = validFiles(input);
-      box.textContent =
-        error ||
-        Array.from(input.files)
-          .map((f) => f.name)
-          .join(" · ");
-      box.style.color = error ? "#b42c3f" : "";
-    }),
-  );
-  function validateContact(data) {
-    const email = String(data.get("email") || "").trim(),
-      phone = String(data.get("phone_number") || "").trim(),
-      pref = data.get("contact_preference");
-    if (!email && !phone) return "Provide an email address or phone number.";
-    if (pref === "email" && !email)
-      return "Add an email address or choose SMS.";
-    if (pref === "sms" && !phone) return "Add a phone number or choose email.";
-    return "";
-  }
-  function submitState(form, busy) {
-    const b = $("button[type=submit]", form);
-    b.disabled = busy;
-    b.dataset.label ??= b.textContent;
-    b.textContent = busy ? "Submitting…" : b.dataset.label;
-  }
-  $("#lost-form").addEventListener("submit", async (e) => {
-    e.preventDefault();
-    const form = e.currentTarget,
-      data = new FormData(form),
-      files = form.elements["images[]"];
-    const fileError = validFiles(files, false),
-      contactError = validateContact(data);
-    if (fileError || contactError) {
-      message(form, fileError || contactError, true);
-      return;
-    }
-    submitState(form, true);
-    message(form, "Sending your lost report…");
-    try {
-      const result = await request(API + "/lost-reports/add", {
-        method: "POST",
-        body: data,
-      });
-      message(
-        form,
-        (result.message || "Your report was submitted.") +
-          " Keep an eye on the contact method you provided. Please save any reference code shown by the office.",
-        false,
-      );
-      toast("Lost report submitted");
-      form.reset();
-      $(".file-list", form).textContent =
-        "Choose clear photos that can help identify your item.";
-    } catch (err) {
-      message(form, err.message, true);
-    } finally {
-      submitState(form, false);
-    }
-  });
-  function openClaim(item) {
-    const form = $("#claim-form");
-    form.reset();
-    form.elements.item_id.value = item.item_id;
-    const categoryName =
-      item.category_name ||
-      state.categories.find((category) => String(category.category_id) === String(item.category_id))?.name ||
-      "Found property";
-    const photoUrl = imageUrl(item);
-    $("#claim-item-preview").innerHTML =
-      (photoUrl
-        ? '<button type="button" class="claim-item-photo" data-preview-image="' + esc(photoUrl) + '" aria-label="View item photo larger"><img src="' + esc(photoUrl) + '" alt="' + esc(item.title || "Found item") + '"></button>'
-        : '<div class="claim-item-photo claim-item-photo-empty">No photo available</div>') +
-      '<div class="claim-item-info"><span class="eyebrow eyebrow-dark">ITEM YOU ARE CLAIMING</span>' +
-      '<h3>' + esc(item.title || "Found item") + '</h3>' +
-      '<p class="claim-item-category">' + esc(categoryName) + '</p>' +
-      '<p>' + esc(item.description || "No description provided.") + '</p>' +
-      '<dl><dt>Location found</dt><dd>' + esc(item.location_found || "Not specified") + '</dd>' +
-      '<dt>Date found</dt><dd>' + esc(item.date_found || "Not available") + '</dd></dl></div>';
-    $("#claim-item-summary").textContent =
-      "Confirm that this is the item you intend to claim, then provide your details.";
-    $(".file-list", form).textContent =
-      "Upload your Student ID or clear proof of ownership.";
-    message(form, "");
-    openDialog("claim-dialog");
-  }
-  $("#claim-form").addEventListener("submit", async (e) => {
-    e.preventDefault();
-    const form = e.currentTarget,
-      data = new FormData(form),
-      fileError = validFiles(form.elements["images[]"]),
-      contactError = validateContact(data);
-    if (fileError || contactError) {
-      message(form, fileError || contactError, true);
-      return;
-    }
-    submitState(form, true);
-    message(form, "Submitting your claim request…");
-    try {
-      const result = await request(API + "/claims/add", {
-        method: "POST",
-        body: data,
-      });
-      message(
-        form,
-        (result.message || "Claim request submitted.") +
-          " Bring your physical Student ID to the Lost & Found office. The office will verify your claim in person.",
-      );
-      toast("Claim request submitted");
-      form.reset();
-      $(".file-list", form).textContent =
-        "Upload your Student ID or clear proof of ownership.";
-    } catch (err) {
-      message(form, err.message, true);
-    } finally {
-      submitState(form, false);
-    }
-  });
-  $("#track-form").addEventListener("submit", async (e) => {
-    e.preventDefault();
-    const form = e.currentTarget,
-      code = form.elements.code.value.trim(),
-      kind = form.elements.kind.value;
-    message(form, "Looking up your private submission…");
-    $("#track-result").hidden = true;
-    try {
-      const endpoint = kind === "lost" ? "/lost-reports/view" : "/claims/view",
-        key = kind === "lost" ? "report_code" : "claim_code";
-      const data = await request(API + endpoint, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ [key]: code }),
-      });
-      if (data.message && Object.keys(data).length === 1)
-        throw new Error(data.message);
-      const fields =
-        kind === "lost"
-          ? [
-              "report_code",
-              "title",
-              "category_name",
-              "location_lost",
-              "date_lost",
-              "status",
-              "created_at",
-            ]
-          : [
-              "claim_code",
-              "title",
-              "item_title",
-              "full_name",
-              "status",
-              "created_at",
-            ];
-      const result = $("#track-result");
-      let extra = "";
-      if (kind === "claim" && data.claimed_item && !data.claimed_item.message) {
-        const item = data.claimed_item;
-        const itemImage = imageUrl(item);
-        extra =
-          '<section class="tracked-claim-item"><h4>Item being claimed</h4>' +
-          '<div class="tracked-claim-item-card">' +
-          (itemImage
-            ? '<button type="button" class="tracked-claim-item-photo" data-preview-image="' + esc(itemImage) + '" aria-label="View claimed item photo larger"><img src="' + esc(itemImage) + '" alt="' + esc(item.title || "Claimed item") + '"></button>'
-            : '<div class="tracked-claim-item-photo tracked-claim-item-empty">No photo available</div>') +
-          '<div><b>' + esc(item.title || "Found item") + '</b>' +
-          '<p>' + esc(item.category_name || "Found property") + '</p>' +
-          '<p>' + esc(item.description || "No description provided.") + '</p>' +
-          '<dl><dt>Location found</dt><dd>' + esc(item.location_found || "Not specified") + '</dd>' +
-          '<dt>Date found</dt><dd>' + esc(item.date_found || "Not available") + '</dd></dl></div></div></section>';
-      }
-      if (kind === "lost") {
-        try {
-          const matches = await request(
-            API + "/lost-reports/matches/" + encodeURIComponent(code),
-          );
-          extra =
-            '<section class="match-results"><h4>Potential matches</h4>' +
-            (Array.isArray(matches) && matches.length
-              ? '<div class="match-grid">' +
-                matches
-                  .map((item) => {
-                    const img = imageUrl(item);
-                    return (
-                      '<article class="match-card">' +
-                      (img
-                        ? '<img src="' +
-                          esc(img) +
-                          '" alt="' +
-                          esc(item.title || "Potential match") +
-                          '">'
-                        : '<span class="match-placeholder">◇</span>') +
-                      "<div><b>" +
-                      esc(item.title || "Found item") +
-                      "</b><small>" +
-                      esc(item.location_found || "Campus") +
-                      " · " +
-                      esc(item.date_found || "Date unavailable") +
-                      "</small><p>" +
-                      esc(item.description || "") +
-                      '</p><button type="button" class="button button-primary" data-match-claim="' +
-                      esc(item.item_id) +
-                      '">Request claim</button><button type="button" class="button button-quiet match-delete-button" data-delete-match="' +
-                      esc(item.match_id) +
-                      '">Remove match</button></div></article>'
-                    );
-                  })
-                  .join("") +
-                "</div>"
-              : "<p>No potential matches have been identified yet. Check again later.</p>") +
-            "</section>";
-        } catch (matchError) {
-          extra =
-            '<section class="match-results"><h4>Potential matches</h4><p>Matches are generated automatically when suitable found items are available.</p></section>';
-        }
-      }
-      const cancel =
-        kind === "lost" && data.status === "active"
-          ? '<div class="track-actions"><button type="button" class="button button-quiet" data-cancel-report="' +
-            esc(code) +
-            '">Cancel this report</button></div>'
-          : "";
-      result.innerHTML =
-        "<h3>Submission details</h3><dl>" +
-        fields
-          .filter(
-            (k) => data[k] !== undefined && data[k] !== null && data[k] !== "",
-          )
-          .map(
-            (k) =>
-              "<dt>" +
-              esc(k.replaceAll("_", " ")) +
-              "</dt><dd>" +
-              esc(data[k]) +
-              "</dd>",
-          )
-          .join("") +
-        "</dl>" +
-        (kind === "lost"
-          ? extra
-          : extra + "<p>Bring your physical Student ID and reference code to the Lost & Found office for in-person verification.</p>") +
-        cancel;
-      result.hidden = false;
-      message(form, "Submission found.");
-    } catch (err) {
-      message(form, err.message, true);
-    }
-  });
-  $("#track-result").addEventListener("click", async (e) => {
-    const cancel = e.target.closest("[data-cancel-report]");
-    if (cancel) {
-      if (!window.confirm("Cancel this active lost report?")) return;
-      cancel.disabled = true;
-      try {
-        const result = await request(API + "/lost-reports/cancel", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ report_code: cancel.dataset.cancelReport }),
-        });
-        $("#track-result").innerHTML =
-          "<h3>Report cancelled</h3><p>" +
-          esc(result.message || "Your lost report has been cancelled.") +
-          "</p>";
-        toast("Lost report cancelled");
-      } catch (error) {
-        cancel.disabled = false;
-        toast(error.message);
-      }
-    }
-    const removeMatch = e.target.closest("[data-delete-match]");
-    if (removeMatch) {
-      if (!window.confirm("Remove this potential match from your lost report?")) return;
-      removeMatch.disabled = true;
-      try {
-        await request(
-          API + "/lost-reports/matches/" +
-            encodeURIComponent($('input[name="code"]', $("#track-form")).value.trim()) +
-            "/" + encodeURIComponent(removeMatch.dataset.deleteMatch),
-          { method: "DELETE" },
+    $("#results-summary").textContent =
+      `${list.length} ${list.length === 1 ? "find" : "finds"}${saved ? " saved" : ""}`;
+    $("#item-grid").innerHTML = list.length
+      ? list.map(itemCard).join("")
+      : empty(
+          saved
+            ? "Your shortlist starts here."
+            : "No finds match those details.",
+          saved
+            ? "Save something familiar from the catalog to come back to it."
+            : "Try a broader search or reset the filters.",
+          `<a class="btn secondary" href="#${saved ? "catalog" : "report"}">${saved ? "Explore found items" : "Report a lost item"}</a>`,
         );
-        const card = removeMatch.closest(".match-card");
-        const grid = card?.parentElement;
-        card?.remove();
-        if (grid && !grid.querySelector(".match-card")) {
-          grid.outerHTML = "<p>No potential matches remain for this report.</p>";
-        }
-        toast("Potential match removed");
+    bindSaves();
+    motion();
+  };
+  $("#search-input").oninput = render;
+  $("#location-filter").onchange = render;
+  $("#date-filter").onchange = render;
+  $("#toggle-filters").onclick = (e) => {
+    const open = $("#more-filters").hidden;
+    $("#more-filters").hidden = !open;
+    e.currentTarget.setAttribute("aria-expanded", String(open));
+  };
+  $("#reset-filters").onclick = () => {
+    $("#search-input").value = "";
+    $("#date-filter").value = "";
+    $("#location-filter").value = "";
+    category = "";
+    document
+      .querySelectorAll("[data-category]")
+      .forEach((b) => b.classList.toggle("active", b.dataset.category === ""));
+    render();
+  };
+  document.querySelectorAll("[data-category]").forEach(
+    (b) =>
+      (b.onclick = () => {
+        category = b.dataset.category;
+        document
+          .querySelectorAll("[data-category]")
+          .forEach((x) => x.classList.toggle("active", x === b));
+        render();
+      }),
+  );
+  render();
+}
+async function itemPage(id) {
+  if (!requireStudent()) return;
+  await lookups();
+  items = await api("public/items");
+  const item = items.find((x) => Number(x.item_id) === Number(id));
+  if (!item) {
+    main.innerHTML = `<section class="container section">${empty("This find is no longer available.", "It may already have been reunited with its owner.", '<a class="btn" href="#catalog">Back to found items</a>')}</section>`;
+    return;
+  }
+  main.innerHTML = `<section class="container section"><a class="text-link back-link" href="#catalog">← All found items</a><div class="detail-grid"><div class="detail-image" ${DEMO ? 'style="background:' + esc(item.color) + '"' : ""}>${itemImage(item)}</div><div class="detail-copy"><span class="category-label">${esc(item.category_name || "Campus find")}</span><h1>${esc(item.title)}</h1>${badge(item.status || "unclaimed")}<p class="detail-description">${esc(item.description || "Ask the campus desk for further details.")}</p><dl class="details-list"><div><dt>Found at</dt><dd>${esc(item.location_found || locations.find((x) => Number(x.location_id) === Number(item.location_id))?.name || "Campus")}</dd></div><div><dt>Date found</dt><dd>${formatDate(item.date_found)}</dd></div><div><dt>Kept safe at</dt><dd>Campus lost & found desk</dd></div></dl><div class="actions"><a class="btn" href="#claim/${Number(item.item_id)}">This looks like mine ${icon("arrow")}</a><button class="btn secondary ${isSaved(id) ? "selected" : ""}" data-save="${Number(id)}" aria-pressed="${isSaved(id)}">${icon("heart")} ${isSaved(id) ? "Saved" : "Save find"}</button></div><div class="notice">${icon("shield")} We’ll ask for a few details only the owner would know. The campus desk reviews every claim before pickup.</div></div></div></section>`;
+  bindSaves();
+}
+function uploadField(name, label, required = false, multiple = true) {
+  return `<div class="field upload-field"><label for="${name}">${label}</label><div class="upload-box">${icon("box")}<span>Choose ${multiple ? "photos" : "a photo"}</span><small>JPEG, PNG, WebP · Up to 5 MB ${multiple ? "each · Maximum 5" : ""}</small><input type="file" id="${name}" name="${name}" accept="image/jpeg,image/png,image/webp" ${multiple ? "multiple" : ""} ${required ? "required" : ""} aria-describedby="${name}-error"></div><small id="${name}-error" class="field-error"></small><div class="upload-previews" data-previews="${name}"></div></div>`;
+}
+let uploadUrls = [];
+function bindUpload(form) {
+  form.querySelectorAll("input[type=file]").forEach((input) => {
+    input.onchange = () => {
+      const error = validateFiles([...input.files], input.multiple ? 5 : 1);
+      $(`#${input.id}-error`, form).textContent = error;
+      input.setAttribute("aria-invalid", String(!!error));
+      const target = $(`[data-previews="${input.name}"]`, form);
+      target.innerHTML = "";
+      if (error) {
+        input.value = "";
+        return;
+      }
+      [...input.files].forEach((file, index) => {
+        const url = URL.createObjectURL(file);
+        uploadUrls.push(url);
+        const figure = document.createElement("div");
+        figure.className = "upload-preview";
+        figure.innerHTML = `<img src="${imageSource(url)}" alt="Selected image ${index + 1}"><span>${esc(file.name)}</span><button type="button" class="icon-btn" aria-label="Remove ${esc(file.name)}">×</button>`;
+        figure.querySelector("button").onclick = () => {
+          const transfer = new DataTransfer();
+          [...input.files]
+            .filter((_, i) => i !== index)
+            .forEach((f) => transfer.items.add(f));
+          input.files = transfer.files;
+          input.dispatchEvent(new Event("change"));
+        };
+        target.append(figure);
+      });
+    };
+  });
+}
+async function reportPage() {
+  if (!requireStudent()) return;
+  await lookups();
+  const stepContent =
+    reportStep === 1
+      ? field(
+          "title",
+          "What did you lose?",
+          "text",
+          reportDraft.title || "",
+          'required maxlength="150" placeholder="For example, a green water bottle"',
+        ) +
+        selectField(
+          "category_id",
+          "Category",
+          options(categories, "category_id", "name", reportDraft.category_id),
+          "required",
+        ) +
+        textField(
+          "description",
+          "The details that make it yours",
+          reportDraft.description || "",
+          'required maxlength="2000" placeholder="Color, brand, stickers, contents, or other useful details"',
+        )
+      : reportStep === 2
+        ? selectField(
+            "location_id",
+            "Last seen at",
+            options(locations, "location_id", "name", reportDraft.location_id),
+            "required",
+          ) +
+          `<div class="form-grid">${field("date_lost", "Date last seen", "date", reportDraft.date_lost || "", 'required max="' + today() + '"')}${field("time_lost", "Approximate time", "time", reportDraft.time_lost || "", "required")}</div><div class="notice">Dates and times use Philippine time. A more accurate location helps narrow the search.</div>`
+        : `<div class="review-card"><h3>${esc(reportDraft.title)}</h3><p>${esc(reportDraft.description)}</p><small>${esc(locations.find((x) => String(x.location_id) === reportDraft.location_id)?.name || "")} · ${formatDate(reportDraft.date_lost)}</small></div>${uploadField("images", "Photos of your item (optional)")}<div class="notice">We’ll use your profile contact preference: <b>${esc(student.default_contact_pref === "sms" ? student.phone_number : student.email)}</b>. <a href="#profile">Edit profile</a></div>`;
+  workspace(
+    heading(
+      "Let’s retrace your steps.",
+      "A few details can make all the difference.",
+    ) +
+      `<div class="wizard-steps" aria-label="Report progress">${["Your item", "Last seen", "Review & photos"].map((x, i) => `<span class="${reportStep === i + 1 ? "current" : reportStep > i + 1 ? "complete" : ""}" ${reportStep === i + 1 ? 'aria-current="step"' : ""}><b>${reportStep > i + 1 ? "✓" : i + 1}</b>${x}</span>`).join("")}</div><div class="form-with-aside"><form id="report-form" class="panel">${stepContent}${statusMessage}<div class="form-actions"><button class="btn secondary" id="report-back" type="button">${reportStep === 1 ? "Cancel" : "Back"}</button>${submit(reportStep === 3 ? "Submit lost report" : "Continue")}</div></form><aside class="guidance"><div class="step-icon">${icon("shield")}</div><h3>The right details, safely shared.</h3><p>Include identifying details in your private report. Only your account and authorized campus staff can access it.</p><p>Photos help, but they’re optional. You can still submit a report without one.</p></aside></div>`,
+  );
+  const form = $("#report-form");
+  if (reportStep === 3) {
+    bindUpload(form);
+    if (reportFiles.length) {
+      const transfer = new DataTransfer();
+      reportFiles.forEach((f) => transfer.items.add(f));
+      form.elements.images.files = transfer.files;
+      form.elements.images.dispatchEvent(new Event("change"));
+    }
+  }
+  const keep = () => {
+    for (const [key, value] of new FormData(form)) {
+      if (key !== "images" && typeof value === "string")
+        reportDraft[key] = value;
+    }
+    if (reportStep === 3) reportFiles = [...form.elements.images.files];
+  };
+  $("#report-back").onclick = () => {
+    keep();
+    if (reportStep > 1) {
+      reportStep--;
+      reportPage();
+    } else
+      confirmDialog(
+        "Discard this draft?",
+        "Your report has not been submitted. Discarding clears the details entered here.",
+        "Discard draft",
+        async () => {
+          reportDraft = {};
+          reportFiles = [];
+          go("reports");
+        },
+      );
+  };
+  bindForm(form, async () => {
+    keep();
+    if (reportStep < 3) {
+      reportStep++;
+      await reportPage();
+      main.focus({ preventScroll: true });
+      return;
+    }
+    const payload = new FormData();
+    Object.entries(reportDraft).forEach(([key, value]) =>
+      payload.append(key, value),
+    );
+    reportFiles.forEach((file) => payload.append("images[]", file));
+    const result = await api("public/lost-reports/add", {
+      method: "POST",
+      body: payload,
+    });
+    reportDraft = {};
+    reportFiles = [];
+    reportStep = 1;
+    go("report/" + Number(result.lost_report.lost_report_id) + "?submitted=1");
+  });
+}
+async function reportsPage(id) {
+  if (!requireStudent()) return;
+  await lookups();
+  if (id) {
+    const report = await api(`public/lost-reports/${id}`);
+    const matches =
+      report.status === "active"
+        ? await api(`public/lost-reports/${id}/matches`)
+        : [];
+    workspace(
+      heading(
+        report.title,
+        `Report ${report.report_code}`,
+        `<a class="btn secondary" href="#reports">All my reports</a>`,
+      ) +
+        `${routeParts().params.has("submitted") ? '<div class="notice success">Your report is submitted. We’ll keep looking for your belongings.</div>' : ""}<div class="panel record-detail">${badge(report.status)}<p>${esc(report.description)}</p><dl class="details-list"><div><dt>Last seen</dt><dd>${esc(locations.find((x) => Number(x.location_id) === Number(report.location_id))?.name || "Campus")}</dd></div><div><dt>Date</dt><dd>${formatDate(report.date_lost)} ${esc(report.time_lost || "")}</dd></div></dl>${report.images?.length ? `<div class="evidence-images">${report.images.map((x) => `<img src="${imageSource(x.url)}" alt="Your report attachment" loading="lazy">`).join("")}</div>` : ""}${report.status === "active" ? `<button class="btn secondary" id="cancel-report">Cancel this report</button>` : ""}</div><h2 class="subheading">${report.status === "active" ? "Possible matches" : "Report closed"}</h2><p class="muted">${DEMO ? "Demo suggestions use the sample category. They do not run the matching service." : "Review each item carefully. A suggestion is not proof of ownership."}</p><div class="item-grid compact">${matches.length ? matches.map(itemCard).join("") : empty(report.status === "active" ? "No relevant matches yet." : "This report is cancelled.", report.status === "active" ? "Your report stays active. Check back as new items are turned in." : "No further matches will be suggested for this report.", '<a class="btn secondary" href="#catalog">Browse found items</a>')}</div>`,
+    );
+    bindSaves();
+    if ($("#cancel-report"))
+      $("#cancel-report").onclick = () =>
+        confirmDialog(
+          "Cancel this lost report?",
+          `This closes “${report.title}”. It won’t delete your report history, but matching will stop.`,
+          "Cancel report",
+          async () => {
+            await api(`public/lost-reports/${id}/cancel`, { method: "PATCH" });
+            toast("Your report is cancelled.");
+            await reportsPage(id);
+          },
+        );
+    return;
+  }
+  const reports = await api("public/lost-reports");
+  workspace(
+    heading(
+      "My lost reports",
+      "Keep track of the search for your belongings.",
+      `<a class="btn" href="#report">New lost report ${icon("arrow")}</a>`,
+    ) +
+      `<div class="record-list">${reports.length ? reports.map((r) => `<a class="record-row panel" href="#report/${Number(r.lost_report_id)}"><span class="record-icon">${icon("search")}</span><span class="record-main"><strong>${esc(r.title)}</strong><small>${esc(r.report_code)} · Last seen ${formatDate(r.date_lost)}</small></span>${badge(r.status)}${icon("arrow")}</a>`).join("") : empty("Nothing missing? That’s a good thing.", "If something does go missing, your reports will appear here.", '<a class="btn" href="#report">Report a lost item</a>')}</div>`,
+  );
+}
+async function claimPage(itemId) {
+  if (!requireStudent()) return;
+  items = await api("public/items");
+  const item = items.find((x) => Number(x.item_id) === Number(itemId));
+  if (!item) throw Error("This item is no longer available to claim.");
+  const questions = await api("public/claims/evidence-questions");
+  workspace(
+    heading(
+      "A few details only you would know.",
+      "Help the campus desk verify that this find belongs to you.",
+      `<a class="text-link" href="#item/${Number(itemId)}">← Item details</a>`,
+    ) +
+      `<div class="form-with-aside"><form id="claim-form" class="panel"><div class="mini-item"><div>${itemImage(item)}</div><span><small>You’re claiming</small><strong>${esc(item.title)}</strong></span></div>${selectField(
+        "question_id",
+        "Ownership question",
+        options(
+          questions.filter((x) => Number(x.question_id) !== 6),
+          "question_id",
+          "label",
+          4,
+        ),
+        "required",
+      )}${textField("answer", "Your ownership details", "", 'required maxlength="2000" placeholder="Share a specific detail that is not visible in the listing."')}${uploadField("evidence_images", "Photo proof (optional)")}${statusMessage}<div class="form-actions"><a class="btn secondary" href="#item/${Number(itemId)}">Cancel</a>${submit("Send ownership claim")}</div></form><aside class="guidance"><div class="step-icon">${icon("shield")}</div><h3>We protect the little things.</h3><p>Your answer is private. Campus staff compare your evidence with the item before approving pickup.</p><p>Submit one claim per item. You can check its status under My claims.</p></aside></div>`,
+  );
+  const form = $("#claim-form");
+  bindUpload(form);
+  bindForm(form, async (data) => {
+    const payload = new FormData();
+    payload.append("item_id", itemId);
+    payload.append(
+      "evidence",
+      JSON.stringify([
+        {
+          question_id: Number(data.get("question_id")),
+          answer: data.get("answer"),
+        },
+      ]),
+    );
+    [...form.elements.evidence_images.files].forEach((f) =>
+      payload.append("evidence_images[]", f),
+    );
+    const result = await api("public/claims/add", {
+      method: "POST",
+      body: payload,
+    });
+    go("claims/" + Number(result.claim.claim_id) + "?submitted=1");
+  });
+}
+async function claimsPage(id) {
+  if (!requireStudent()) return;
+  if (id) {
+    const claim = await api(`public/claims/${id}`);
+    workspace(
+      heading(
+        claim.item_title || "Your ownership claim",
+        `Claim ${claim.claim_code}`,
+        `<a class="btn secondary" href="#claims">All my claims</a>`,
+      ) +
+        `${routeParts().params.has("submitted") ? '<div class="notice success">Your claim is submitted. The campus desk will review your evidence.</div>' : ""}<div class="panel record-detail">${badge(claim.status)}<div class="claim-timeline"><span class="complete">Claim submitted</span><span class="${claim.status !== "pending" ? "complete" : "current"}">Campus review</span><span class="${claim.status === "approved" ? "complete" : ""}">Pickup</span></div>${claim.status === "approved" ? '<div class="pickup-notice"><h3>Your find is ready to come home.</h3><p>Bring your physical student ID and the claim reference below to your campus lost & found desk. Confirm office hours with campus staff before your visit.</p></div>' : claim.status === "rejected" ? '<div class="notice">The campus desk could not verify ownership using the supplied evidence. Visit the desk if you have further supporting information.</div>' : '<p class="muted">Your evidence is under review. You’ll see updates in Notifications.</p>'}<div class="reference"><small>Claim reference</small><strong>${esc(claim.claim_code)}</strong></div><h3>Your ownership evidence</h3>${evidenceHTML(claim)}<p class="field-hint">Submitted ${formatDate(claim.created_at)}</p></div>`,
+    );
+    return;
+  }
+  const claims = await api("public/claims");
+  workspace(
+    heading("My claims", "From a familiar find to a happy reunion.") +
+      `<div class="record-list">${claims.length ? claims.map((c) => `<a class="record-row panel" href="#claims/${Number(c.claim_id)}"><span class="record-icon">${icon("shield")}</span><span class="record-main"><strong>${esc(c.item_title || "Campus find")}</strong><small>${esc(c.claim_code)} · ${formatDate(c.created_at)}</small></span>${badge(c.status)}${icon("arrow")}</a>`).join("") : empty("Your next reunion starts with a find.", "When you submit an ownership claim, you can track it here.", '<a class="btn" href="#catalog">Browse found items</a>')}</div>`,
+  );
+}
+function evidenceHTML(claim) {
+  return (
+    (claim.evidence || [])
+      .map(
+        (e) =>
+          `<div class="evidence-answer"><strong>${esc(e.question || "Ownership evidence")}</strong><p>${esc(e.answer || "Photo proof provided.")}</p>${e.images?.length ? `<div class="evidence-images">${e.images.map((x) => `<img src="${imageSource(x.url)}" alt="Ownership evidence attachment" loading="lazy">`).join("")}</div>` : ""}</div>`,
+      )
+      .join("") +
+      (claim.images?.length
+        ? `<div class="evidence-images">${claim.images.map((x) => `<img src="${imageSource(x.url)}" alt="Claim attachment" loading="lazy">`).join("")}</div>`
+        : "") || '<p class="muted">No text evidence is available.</p>'
+  );
+}
+async function notificationsPage() {
+  if (!requireStudent()) return;
+  const rows = await api("public/notifications");
+  workspace(
+    heading(
+      "Your campus updates",
+      "A little closer to finding what’s yours.",
+      rows.some((x) => x.status === "unread")
+        ? '<button class="btn secondary" id="read-all">Mark all as read</button>'
+        : "",
+    ) +
+      `<div class="record-list">${rows.length ? rows.map((n) => `<article class="panel notification ${n.status === "unread" ? "unread" : ""}"><span class="record-icon">${icon("clock")}</span><div class="record-main"><p>${esc(n.description)}</p><small>${formatDate(n.created_at)}</small><div class="notification-links"><a href="#claims">My claims</a><a href="#reports">My reports</a></div></div>${n.status === "unread" ? `<button class="btn ghost" data-read="${Number(n.notification_id)}">Mark read</button>` : badge("read")}</article>`).join("") : empty("You’re all caught up.", "Updates about reports, claims, and pickup will appear here.")}</div>`,
+  );
+  if ($("#read-all"))
+    $("#read-all").onclick = async (e) => {
+      const button = e.currentTarget;
+      button.disabled = true;
+      try {
+        await api("public/notifications/read-all", { method: "PATCH" });
+        await notificationsPage();
+        toast("All updates marked as read.");
       } catch (error) {
-        removeMatch.disabled = false;
         toast(error.message);
+        button.disabled = false;
+      }
+    };
+  document.querySelectorAll("[data-read]").forEach(
+    (b) =>
+      (b.onclick = async () => {
+        b.disabled = true;
+        try {
+          await api("public/notifications/read/" + Number(b.dataset.read), {
+            method: "PATCH",
+          });
+          await notificationsPage();
+        } catch (e) {
+          toast(e.message);
+          b.disabled = false;
+        }
+      }),
+  );
+}
+async function profilePage() {
+  if (!requireStudent()) return;
+  student = await api("public/auth/me");
+  workspace(
+    heading(
+      "A familiar face.",
+      "Keep your contact details up to date so we can reach you.",
+    ) +
+      `<div class="form-with-aside"><form class="panel" id="profile-form"><div class="profile-avatar">${esc(student.full_name.slice(0, 1))}</div>${field("full_name", "Full name", "text", student.full_name, 'required maxlength="150" autocomplete="name"')}${field("student_number", "Student number", "text", student.student_number, 'required maxlength="50"')}${field("email", "Email address", "email", student.email, 'required autocomplete="email"')}${field("phone_number", "Mobile number (optional)", "tel", student.phone_number, 'pattern="(09[0-9]{9}|\\+639[0-9]{9})" autocomplete="tel"')}${selectField(
+        "default_contact_pref",
+        "Preferred contact",
+        options(
+          [
+            { v: "email", n: "Email" },
+            { v: "sms", n: "SMS" },
+          ],
+          "v",
+          "n",
+          student.default_contact_pref,
+        ),
+        "required",
+      )}${statusMessage}${submit()}</form><aside class="guidance"><h3>Your space, kept private.</h3><p>Your contact details help the campus desk send updates about your reports and claims.</p><a class="text-link" href="#forgot">Need to reset your password?</a></aside></div>`,
+  );
+  bindForm($("#profile-form"), async (data) => {
+    if (data.get("default_contact_pref") === "sms" && !data.get("phone_number"))
+      throw Error("Enter a mobile number to receive SMS updates.");
+    const result = await api("public/auth/profile", {
+      method: "PATCH",
+      body: Object.fromEntries(data),
+    });
+    student = result.user;
+    header();
+    $(".form-status").textContent = "Your profile is up to date.";
+    $(".form-status").classList.add("success");
+    toast("Profile saved.");
+  });
+}
+function inventoryPayload(data, form) {
+  const payload = new FormData();
+  for (const [key, value] of data) {
+    if (key !== "images") payload.append(key, value);
+  }
+  for (const file of form.elements.images?.files || [])
+    payload.append("images[]", file);
+  return payload;
+}
+function staffNav() {
+  const reviewer = admin?.role === "ac_reviewer";
+  return `<aside class="workspace-nav staff-nav"><p class="nav-caption">Campus desk</p>${(reviewer
+    ? [["staff/registrations", "Registration review", "user"]]
+    : [
+        ["staff", "Overview", "box"],
+        ["staff/inventory", "Found item inventory", "search"],
+        ["staff/claims", "Ownership claims", "shield"],
+        ["staff/registrations", "Registration review", "user"],
+      ]
+  )
+    .map(
+      ([url, label, i]) =>
+        `<a class="${routeParts().path === url ? "active" : ""}" href="#${url}">${icon(i)}${label}</a>`,
+    )
+    .join(
+      "",
+    )}<div class="nav-help"><strong>${esc(admin?.name)}</strong><p>${reviewer ? "Account reviewer" : "Authorized campus staff"}<br>This workspace is separate from the student account.</p></div></aside>`;
+}
+async function requireStaff() {
+  if (admin) return true;
+  go("staff-login");
+  return false;
+}
+async function staffPage(section = "", id = "") {
+  if (!(await requireStaff())) return;
+  if (admin.role === "ac_reviewer" && section !== "registrations") {
+    go("staff/registrations");
+    return;
+  }
+  if (section === "inventory" || section === "item") {
+    await lookups("admin");
+    items = await api("admin/items");
+    if (section === "item") {
+      const item =
+        id === "new" ? {} : items.find((x) => Number(x.item_id) === Number(id));
+      if (!item) throw Error("The inventory item was not found.");
+      workspace(
+        heading(
+          id === "new" ? "Record a campus find." : "Edit this campus find.",
+          "Keep the details ready for its owner.",
+          '<a class="text-link" href="#staff/inventory">← Item inventory</a>',
+        ) +
+          `<div class="form-with-aside"><form class="panel" id="inventory-form">${field("title", "Item title", "text", item.title, 'required maxlength="150"')}<div class="form-grid">${selectField("category_id", "Category", options(categories, "category_id", "name", item.category_id), "required")}${selectField("location_id", "Found at", options(locations, "location_id", "name", item.location_id), "required")}</div>${textField("description", "Description", item.description, 'maxlength="2000"')}<div class="form-grid">${field("date_found", "Date found", "date", item.date_found?.slice(0, 10), 'max="' + today() + '"')}${field("time_found", "Time found", "time", item.time_found)}</div>${
+            id === "new"
+              ? ""
+              : selectField(
+                  "status",
+                  "Status",
+                  options(
+                    [
+                      { v: "unclaimed", n: "Awaiting owner" },
+                      { v: "claimed", n: "Reunited / claimed" },
+                      { v: "archived", n: "Archived" },
+                    ],
+                    "v",
+                    "n",
+                    item.status,
+                  ),
+                  "required",
+                )
+          }${id === "new" ? uploadField("images", "Item photos (optional)") : ""}${statusMessage}<div class="form-actions"><a class="btn secondary" href="#staff/inventory">Cancel</a>${submit("Save found item")}</div></form><aside class="guidance"><h3>A useful listing starts here.</h3><p>Record the item’s appearance and where it was found. Keep private identifiers out of the public description so they can be used to verify ownership.</p><p>${id === "new" ? "New items start as awaiting owner." : "Editing affects only the selected inventory record."}</p></aside></div>`,
+        true,
+      );
+      bindUpload($("#inventory-form"));
+      bindForm($("#inventory-form"), async (data, form) => {
+        await api(
+          id === "new" ? "admin/items/add" : `admin/items/update/${id}`,
+          {
+            method: id === "new" ? "POST" : "PATCH",
+            body:
+              id === "new"
+                ? inventoryPayload(data, form)
+                : Object.fromEntries(data),
+          },
+        );
+        go("staff/inventory");
+        toast("Found item saved.");
+      });
+      return;
+    }
+    workspace(
+      heading(
+        "Found item inventory",
+        "Every find, safely accounted for.",
+        '<a class="btn" href="#staff/item/new">Add found item ' +
+          icon("arrow") +
+          "</a>",
+      ) +
+        `<div class="panel table-wrap"><table><thead><tr><th>Campus find</th><th>Found at</th><th>Status</th><th>Action</th></tr></thead><tbody>${items.map((i) => `<tr><td><strong>${esc(i.title)}</strong><small>${formatDate(i.date_found)}</small></td><td>${esc(i.location_found || locations.find((l) => Number(l.location_id) === Number(i.location_id))?.name || "Campus")}</td><td>${badge(i.status)}</td><td><a class="text-link" href="#staff/item/${Number(i.item_id)}" aria-label="Edit ${esc(i.title)}">Edit item</a></td></tr>`).join("")}</tbody></table>${!items.length ? empty("No found items recorded.", "New campus finds will appear here.") : ""}</div>`,
+      true,
+    );
+    return;
+  }
+  if (section === "claims") {
+    if (id) {
+      const claim = await api(`admin/claims/${id}`);
+      workspace(
+        heading(
+          "Review ownership claim",
+          claim.claim_code,
+          '<a class="text-link" href="#staff/claims">← All claims</a>',
+        ) +
+          `<div class="form-with-aside"><div class="panel record-detail"><h2>${esc(claim.item_title)}</h2>${badge(claim.status)}<dl class="details-list"><div><dt>Student</dt><dd>${esc(claim.full_name)}</dd></div><div><dt>Student number</dt><dd>${esc(claim.student_number)}</dd></div><div><dt>Submitted</dt><dd>${formatDate(claim.created_at)}</dd></div></dl><h3>Ownership evidence</h3>${evidenceHTML(claim)}${claim.status === "pending" ? '<div class="actions"><button class="btn" id="approve-claim">Approve claim</button><button class="btn secondary" id="reject-claim">Do not approve</button></div>' : ""}</div><aside class="guidance"><h3>Match the evidence, not just the photo.</h3><p>Check details that only the owner would know. Review the physical item before deciding. Approval marks the item as claimed.</p></aside></div>`,
+        true,
+      );
+      for (const [selector, status] of [
+        ["#approve-claim", "approved"],
+        ["#reject-claim", "rejected"],
+      ])
+        if ($(selector))
+          $(selector).onclick = () =>
+            confirmDialog(
+              status === "approved"
+                ? "Approve this ownership claim?"
+                : "Do not approve this claim?",
+              `${claim.full_name}’s claim for ${claim.item_title} will be marked ${status}. Please verify the evidence before continuing.`,
+              status === "approved" ? "Approve claim" : "Confirm decision",
+              async () => {
+                await api(`admin/claims/update/${id}`, {
+                  method: "PATCH",
+                  body: { status },
+                });
+                toast("Claim review saved.");
+                await staffPage("claims", id);
+              },
+              status !== "approved",
+            );
+      return;
+    }
+    const claims = await api("admin/claims");
+    workspace(
+      heading("Ownership claims", "Give every reunion the care it deserves.") +
+        `<div class="record-list">${claims.length ? claims.map((c) => `<a class="record-row panel" href="#staff/claims/${Number(c.claim_id)}"><span class="record-icon">${icon("shield")}</span><span class="record-main"><strong>${esc(c.item_title)}</strong><small>${esc(c.full_name)} · ${esc(c.claim_code)}</small></span>${badge(c.status)}${icon("arrow")}</a>`).join("") : empty("The review queue is clear.", "New ownership claims will appear here.")}</div>`,
+      true,
+    );
+    return;
+  }
+  if (section === "registrations") {
+    const rows = await api("admin/registration-requests");
+    if (id) {
+      const record = await api(`admin/users/${id}`);
+      workspace(
+        heading(
+          "Review student registration",
+          "Verify the student ID before approving access.",
+          '<a class="text-link" href="#staff/registrations">← Registration queue</a>',
+        ) +
+          `<div class="panel record-detail"><h2>${esc(record.full_name)}</h2><dl class="details-list"><div><dt>Student number</dt><dd>${esc(record.student_number)}</dd></div><div><dt>Email</dt><dd>${esc(record.email || "Not provided")}</dd></div></dl>${record.student_id_image?.url ? `<img class="student-id" src="${imageSource(record.student_id_image.url)}" alt="Student ID submitted for review">` : `<div class="notice">${DEMO ? "The sample registration has no stored ID image. Demo reviews demonstrate the interface only." : "No student ID image is available. Verify this with the student before approving."}</div>`}${record.registration_status === "pending" ? '<div class="actions"><button class="btn" id="approve-student">Approve registration</button><button class="btn secondary" id="reject-student">Reject registration</button></div>' : badge(record.registration_status)}</div>`,
+        true,
+      );
+      for (const [selector, action] of [
+        ["#approve-student", "approve"],
+        ["#reject-student", "reject"],
+      ])
+        if ($(selector))
+          $(selector).onclick = () =>
+            confirmDialog(
+              action === "approve"
+                ? "Approve this student registration?"
+                : "Reject this student registration?",
+              `This decision applies to ${record.full_name} (${record.student_number}).`,
+              action === "approve"
+                ? "Approve registration"
+                : "Reject registration",
+              async () => {
+                await api(`admin/registration-requests/${action}/${id}`, {
+                  method: "PATCH",
+                });
+                go("staff/registrations");
+                toast("Registration review saved.");
+              },
+              action === "reject",
+            );
+      return;
+    }
+    workspace(
+      heading(
+        "Registration review",
+        "Help students join a verified campus community.",
+      ) +
+        `<div class="record-list">${rows.length ? rows.map((r) => `<a class="record-row panel" href="#staff/registrations/${Number(r.user_id)}"><span class="record-icon">${icon("user")}</span><span class="record-main"><strong>${esc(r.full_name)}</strong><small>${esc(r.student_number)}</small></span>${badge("pending")}${icon("arrow")}</a>`).join("") : empty("Everyone’s been reviewed.", "New student registrations will appear here.")}</div>`,
+      true,
+    );
+    return;
+  }
+  const counts = await api("admin/dashboard");
+  const claims = await api("admin/claims");
+  workspace(
+    heading(
+      "A good day for a reunion.",
+      "Here’s what needs a little attention at your campus desk.",
+      `<a class="btn" href="#staff/item/new">Record a find ${icon("arrow")}</a>`,
+    ) +
+      `<div class="stats-grid">${[
+        ["unclaimed_items", "Finds awaiting owners", "staff/inventory"],
+        ["pending_claims", "Claims to review", "staff/claims"],
+        ["pending_registrations", "Students to verify", "staff/registrations"],
+        ["active_lost_reports", "Active lost reports", ""],
+      ]
+        .map(
+          ([key, label, url]) =>
+            `<${url ? 'a href="#' + url + '"' : "div"} class="stat panel"><span>${esc(label)}</span><strong>${Number(counts[key]) || 0}</strong>${url ? icon("arrow") : ""}</${url ? "a" : "div"}>`,
+        )
+        .join(
+          "",
+        )}</div><div class="section-title"><div><h2>On the desk</h2><p>The latest ownership claims.</p></div><a class="text-link" href="#staff/claims">View all ${icon("arrow")}</a></div><div class="record-list">${
+        claims
+          .slice(0, 4)
+          .map(
+            (c) =>
+              `<a class="record-row panel" href="#staff/claims/${Number(c.claim_id)}"><span class="record-icon">${icon("shield")}</span><span class="record-main"><strong>${esc(c.item_title)}</strong><small>${esc(c.full_name)} · ${esc(c.claim_code)}</small></span>${badge(c.status)}${icon("arrow")}</a>`,
+          )
+          .join("") || empty("All caught up.", "New claims will appear here.")
+      }</div>`,
+    true,
+  );
+}
+let modalReturnFocus;
+function confirmDialog(title, copy, action, handler, danger = true) {
+  const modal = $("#modal");
+  modalReturnFocus = document.activeElement;
+  modal.innerHTML = `<div class="modal-heading"><span class="record-icon">${icon("shield")}</span><button class="icon-btn" data-close aria-label="Close dialog">×</button></div><h2 id="modal-title">${esc(title)}</h2><p>${esc(copy)}</p><div class="form-status" role="status"></div><div class="actions"><button class="btn secondary" data-close>Go back</button><button class="btn ${danger ? "danger" : ""}" id="confirm-action">${esc(action)}</button></div>`;
+  modal
+    .querySelectorAll("[data-close]")
+    .forEach((b) => (b.onclick = () => modal.close()));
+  modal.showModal();
+  modal.querySelector(".btn.secondary").focus();
+  $("#confirm-action").onclick = async (e) => {
+    const button = e.currentTarget;
+    button.disabled = true;
+    modal.querySelectorAll("[data-close]").forEach((b) => (b.disabled = true));
+    modal.dataset.busy = "true";
+    try {
+      await handler();
+      modal.close();
+    } catch (error) {
+      $(".form-status", modal).textContent = error.message;
+      button.disabled = false;
+      modal
+        .querySelectorAll("[data-close]")
+        .forEach((b) => (b.disabled = false));
+    } finally {
+      delete modal.dataset.busy;
+    }
+  };
+}
+$("#modal").addEventListener("click", (e) => {
+  if (e.target === $("#modal") && !$("#modal").dataset.busy) {
+    const r = $("#modal").getBoundingClientRect();
+    if (
+      e.clientX < r.left ||
+      e.clientX > r.right ||
+      e.clientY < r.top ||
+      e.clientY > r.bottom
+    )
+      $("#modal").close();
+  }
+});
+$("#modal").addEventListener("cancel", (e) => {
+  if ($("#modal").dataset.busy) e.preventDefault();
+});
+$("#modal").addEventListener("close", () => {
+  modalReturnFocus?.isConnected && modalReturnFocus.focus();
+});
+function motion() {
+  revealObserver?.disconnect();
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    document
+      .querySelectorAll(".reveal")
+      .forEach((el) => el.classList.add("revealed"));
+    return;
+  }
+  if (!("IntersectionObserver" in window)) return;
+  revealObserver = new IntersectionObserver(
+    (entries) => {
+      for (const entry of entries) {
+        if (entry.isIntersecting) {
+          entry.target.classList.add("revealed");
+          revealObserver.unobserve(entry.target);
+        }
+      }
+    },
+    { threshold: 0.08 },
+  );
+  document.querySelectorAll(".reveal").forEach((el, i) => {
+    el.style.setProperty("--stagger", `${Math.min(i % 4, 3) * 55}ms`);
+    el.classList.add("reveal-ready");
+    revealObserver.observe(el);
+  });
+}
+async function enhanceLanding() {
+  const board = $(".hero-board");
+  if (board) {
+    board.innerHTML = `<div class="hero-scene"><img class="hero-scene-image" src="assets/campus-still-life.png" alt="Sage bottle, leather wallet, headphones, notebook and keys arranged on maroon display platforms" width="1536" height="1024" fetchpriority="high"><div class="hero-ambient-light" aria-hidden="true"></div><span class="scene-label">Little things. Real stories.</span><span class="scene-ticket">${icon("shield")} Kept safe. Until it’s yours again.</span></div>`;
+    board.classList.add("rich-board");
+    board.classList.remove("fade-in");
+  }
+  const motionToggle = document.createElement("button");
+  motionToggle.type = "button";
+  motionToggle.className = "motion-toggle";
+  const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  motionToggle.textContent = reducedMotion ? "Motion off" : "Pause motion";
+  motionToggle.setAttribute(
+    "aria-label",
+    reducedMotion
+      ? "Motion is off to match your preference"
+      : "Pause scene and lighting animation",
+  );
+  motionToggle.setAttribute("aria-pressed", String(reducedMotion));
+  if (reducedMotion) {
+    board.dataset.motion = "paused";
+    motionToggle.disabled = true;
+  }
+  motionToggle.onclick = () => {
+    const pause = board.dataset.motion !== "paused";
+    board.dataset.motion = pause ? "paused" : "playing";
+    motionToggle.textContent = pause ? "Play motion" : "Pause motion";
+    motionToggle.setAttribute("aria-pressed", String(pause));
+    motionToggle.setAttribute(
+      "aria-label",
+      pause
+        ? "Play scene and lighting animation"
+        : "Pause scene and lighting animation",
+    );
+  };
+  board.append(motionToggle);
+  const copy = $(".hero-copy");
+  copy?.classList.add("hero-arrive");
+  document
+    .querySelectorAll("#catalog-preview .item-card,.steps>div,.cta-band")
+    .forEach((el) => el.classList.add("reveal"));
+  let landingCategories = [];
+  if (!DEMO && !student) {
+    $("#catalog-preview .item-grid").innerHTML = empty(
+      "Your campus finds are one sign-in away.",
+      "Sign in with your approved student account to view the current found-item catalog.",
+      '<a class="btn" href="#login">Sign in to browse</a>',
+    );
+  } else if (DEMO) {
+    const { demoHighlights, demoCategories } = await import("./demo.js");
+    landingCategories = demoCategories();
+    $("#catalog-preview .item-grid").innerHTML = demoHighlights()
+      .map(itemCard)
+      .join("");
+    bindSaves();
+  } else {
+    await lookups();
+    landingCategories = categories;
+    items = await api("public/items");
+    $("#catalog-preview .item-grid").innerHTML = items.length
+      ? items.slice(0, 4).map(itemCard).join("")
+      : empty(
+          "A quiet day at the recovery desk.",
+          "New campus finds will appear here.",
+        );
+    bindSaves();
+  }
+  $("#catalog-preview .chips").innerHTML =
+    '<a class="chip active" href="#catalog">All finds</a>' +
+    landingCategories
+      .map(
+        (category) =>
+          `<a class="chip" href="#catalog?category=${Number(category.category_id)}">${esc(category.name)}</a>`,
+      )
+      .join("");
+
+  const search = $("#home-search");
+  if (search)
+    search.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        go("catalog?q=" + encodeURIComponent(search.value));
+      }
+    });
+  motion();
+}
+async function renderRoute() {
+  const version = ++routeVersion;
+  beginView();
+  revealObserver?.disconnect();
+  uploadUrls.forEach(URL.revokeObjectURL);
+  uploadUrls = [];
+  if ($("#modal").open && !$("#modal").dataset.busy) $("#modal").close();
+  const { path } = routeParts();
+  const [name, id, third] = path.split("/");
+  header();
+  main.setAttribute("aria-busy", "true");
+  main.innerHTML =
+    '<div class="page-loading" role="status"><span class="loader"></span>Getting things ready…</div>';
+  window.scrollTo({ top: 0, behavior: "instant" });
+  try {
+    if (name === "home" || name === "how") {
+      landing();
+      await enhanceLanding();
+      if (name === "how")
+        $("#how-section")?.scrollIntoView({
+          behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
+            ? "instant"
+            : "smooth",
+        });
+    } else if (name === "login") await loginPage();
+    else if (name === "staff-login") await loginPage(true);
+    else if (name === "register") await registerPage();
+    else if (name === "registration-pending")
+      successPage(
+        "You’re on the list.",
+        "Your registration is waiting for campus verification. You can sign in after your account is approved.",
+        '<a class="btn" href="#login">Back to sign in</a><a class="btn secondary" href="#home">Back to the community</a>',
+      );
+    else if (name === "forgot" || name === "reset-password")
+      forgotPage(name === "reset-password");
+    else if (name === "catalog" || name === "saved")
+      await catalogPage(name === "saved");
+    else if (name === "item") await itemPage(id);
+    else if (name === "report" && id) await reportsPage(id);
+    else if (name === "report") {
+      reportStep = reportDraft.title ? reportStep : 1;
+      await reportPage();
+    } else if (name === "reports") await reportsPage();
+    else if (name === "claim") await claimPage(id);
+    else if (name === "claims") await claimsPage(id);
+    else if (name === "notifications") await notificationsPage();
+    else if (name === "profile") await profilePage();
+    else if (name === "staff") await staffPage(id, third);
+    else
+      main.innerHTML = `<section class="container section">${empty("That page has wandered off.", "Let’s get you back to familiar ground.", '<a class="btn" href="#home">Back home</a>')}</section>`;
+    if (version !== routeVersion) return;
+    bindImageErrors();
+    motion();
+    header();
+    document.title = `${name === "home" ? "Back where it belongs" : name.replaceAll("-", " ").replace(/^./, (c) => c.toUpperCase())} | PUP-SPOT`;
+  } catch (error) {
+    if (version !== routeVersion) return;
+    if (error.status === 401) {
+      if (name === "staff") {
+        admin = null;
+        go("staff-login");
+      } else {
+        student = null;
+        go("login?next=" + encodeURIComponent(path));
       }
       return;
     }
-    const claim = e.target.closest("[data-match-claim]");
-    if (claim) {
-      const item = state.items.find(
-        (x) => String(x.item_id) === String(claim.dataset.matchClaim),
-      );
-      if (item) openClaim(item);
-      else {
-        try {
-          const matches = await request(API + "/items");
-          const found = matches.find(
-            (x) => String(x.item_id) === String(claim.dataset.matchClaim),
-          );
-          if (found) openClaim(found);
-          else toast("This item is no longer available to claim.");
-        } catch (error) {
-          toast(error.message);
-        }
-      }
+    main.innerHTML = `<section class="container section">${empty("We couldn’t load this just yet.", error.message, `<button class="btn" id="retry-route">Try again</button><a class="btn secondary" href="#home">Back home</a>`)}</section>`;
+    $("#retry-route").onclick = renderRoute;
+  } finally {
+    if (version === routeVersion) {
+      main.removeAttribute("aria-busy");
     }
-  });
-  document.querySelectorAll("[data-open]").forEach((b) =>
-    b.addEventListener("click", () => {
-      if (b.dataset.open === "track-dialog") {
-        $("#track-result").hidden = true;
-        message($("#track-form"), "");
-      }
-      openDialog(b.dataset.open);
-    }),
+  }
+}
+function bindImageErrors() {
+  document.querySelectorAll("img").forEach((img) =>
+    img.addEventListener(
+      "error",
+      () => {
+        if (img.closest(".brand")) return;
+        const holder = img.parentElement;
+        img.remove();
+        const fallback = document.createElement("div");
+        fallback.className = "no-image";
+        fallback.textContent = "Image unavailable";
+        holder.prepend(fallback);
+      },
+      { once: true },
+    ),
   );
-  document.addEventListener("click", (event) => {
-    const imageTrigger = event.target.closest("[data-preview-image]");
-    if (!imageTrigger) return;
-    $("#public-image-preview").src = imageTrigger.dataset.previewImage;
-    openDialog("public-image-preview-dialog");
-  });
-  document
-    .querySelectorAll("[data-close]")
-    .forEach((b) => b.addEventListener("click", closeDialogs));
-  document.querySelectorAll("dialog").forEach((d) =>
-    d.addEventListener("click", (e) => {
-      if (e.target === d) d.close();
-    }),
-  );
-  $("#search-input").addEventListener("input", render);
-  $("#category-filter").addEventListener("change", render);
-  $("#date-filter").addEventListener("change", render);
-  $("#reset-filters").addEventListener("click", () => {
-    $("#search-input").value = "";
-    $("#category-filter").value = "";
-    $("#date-filter").value = "";
-    render();
-  });
-  $(".mobile-menu").addEventListener("click", () => {
-    const nav = $(".main-nav");
-    nav.style.display = nav.style.display === "flex" ? "none" : "flex";
-    nav.style.position = "absolute";
-    nav.style.top = "70px";
-    nav.style.left = "0";
-    nav.style.right = "0";
-    nav.style.padding = "16px 22px";
-    nav.style.background = "#fff";
-    nav.style.boxShadow = "0 12px 25px #16223b14";
-  });
-  loadCatalog();
-})();
+}
+let scrollTick = false;
+window.addEventListener(
+  "scroll",
+  () => {
+    if (scrollTick) return;
+    scrollTick = true;
+    requestAnimationFrame(() => {
+      const distance = window.scrollY;
+      $("#header").classList.toggle("scrolled", distance > 24);
+      const total = document.documentElement.scrollHeight - innerHeight;
+      document.documentElement.style.setProperty(
+        "--scroll-progress",
+        total > 0 ? Math.max(0, Math.min(1, distance / total)) : 0,
+      );
+      scrollTick = false;
+    });
+  },
+  { passive: true },
+);
+$(".skip-link").addEventListener("click", (event) => {
+  event.preventDefault();
+  main.focus();
+  main.scrollIntoView({ behavior: "instant" });
+});
+window.addEventListener("hashchange", renderRoute);
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && $("#navigation")?.classList.contains("open")) {
+    $("#navigation").classList.remove("open");
+    $(".mobile-toggle").setAttribute("aria-expanded", "false");
+    $(".mobile-toggle").focus();
+  }
+});
+if (DEMO) {
+  $("#demo-banner").hidden = false;
+  $("#reset-demo").onclick = () =>
+    confirmDialog(
+      "Reset the local demo?",
+      "This clears only PUP-SPOT sample records and demo sessions on this browser.",
+      "Reset demo",
+      async () => {
+        const { resetDemo } = await import("./demo.js");
+        resetDemo();
+      },
+    );
+}
+async function boot() {
+  if (DEMO) {
+    const results = await Promise.allSettled([
+      api("public/auth/me"),
+      api("admin/auth/me"),
+    ]);
+    student = results[0].status === "fulfilled" ? results[0].value : null;
+    admin = results[1].status === "fulfilled" ? results[1].value : null;
+  } else {
+    const scope = routeParts().path.startsWith("staff") ? "admin" : "public";
+    try {
+      const result = await api(scope + "/auth/me");
+      if (scope === "admin") admin = result;
+      else student = result;
+    } catch {
+      /* A signed-out session is expected; individual pages show service errors. */
+    }
+  }
+  await renderRoute();
+}
+boot();
