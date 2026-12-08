@@ -690,15 +690,54 @@ async function reportsPage(id) {
       report.status === "active"
         ? await api(`public/lost-reports/${id}/matches`)
         : [];
+    const emptyMatches = empty(
+      report.status === "active"
+        ? "No relevant matches yet."
+        : "This report is cancelled.",
+      report.status === "active"
+        ? "Your report stays active. Check back as new items are turned in."
+        : "No further matches will be suggested for this report.",
+      '<a class="btn secondary" href="#catalog">Browse found items</a>',
+    );
+    const matchCard = (match) => {
+      const matchId = Number(match.match_id);
+      return `<div class="suggested-match">${itemCard(match)}${Number.isSafeInteger(matchId) && matchId > 0 ? `<button type="button" class="btn secondary remove-match" data-remove-match="${matchId}" aria-label="Remove suggestion: ${esc(match.title)}">Remove suggestion</button>` : ""}</div>`;
+    };
     workspace(
       heading(
         report.title,
         `Report ${report.report_code}`,
         `<a class="btn secondary" href="#reports">All my reports</a>`,
       ) +
-        `${routeParts().params.has("submitted") ? '<div class="notice success">Your report is submitted. We’ll keep looking for your belongings.</div>' : ""}<div class="panel record-detail">${badge(report.status)}<p>${esc(report.description)}</p><dl class="details-list"><div><dt>Last seen</dt><dd>${esc(locations.find((x) => Number(x.location_id) === Number(report.location_id))?.name || "Campus")}</dd></div><div><dt>Date</dt><dd>${formatDate(report.date_lost)} ${esc(report.time_lost || "")}</dd></div></dl>${report.images?.length ? `<div class="evidence-images">${report.images.map((x) => `<img src="${imageSource(x.url)}" alt="Your report attachment" loading="lazy">`).join("")}</div>` : ""}${report.status === "active" ? `<button class="btn secondary" id="cancel-report">Cancel this report</button>` : ""}</div><h2 class="subheading">${report.status === "active" ? "Possible matches" : "Report closed"}</h2><p class="muted">${DEMO ? "Demo suggestions use the sample category. They do not run the matching service." : "Review each item carefully. A suggestion is not proof of ownership."}</p><div class="item-grid compact">${matches.length ? matches.map(itemCard).join("") : empty(report.status === "active" ? "No relevant matches yet." : "This report is cancelled.", report.status === "active" ? "Your report stays active. Check back as new items are turned in." : "No further matches will be suggested for this report.", '<a class="btn secondary" href="#catalog">Browse found items</a>')}</div>`,
+        `${routeParts().params.has("submitted") ? '<div class="notice success">Your report is submitted. We’ll keep looking for your belongings.</div>' : ""}<div class="panel record-detail">${badge(report.status)}<p>${esc(report.description)}</p><dl class="details-list"><div><dt>Last seen</dt><dd>${esc(locations.find((x) => Number(x.location_id) === Number(report.location_id))?.name || "Campus")}</dd></div><div><dt>Date</dt><dd>${formatDate(report.date_lost)} ${esc(report.time_lost || "")}</dd></div></dl>${report.images?.length ? `<div class="evidence-images">${report.images.map((x) => `<img src="${imageSource(x.url)}" alt="Your report attachment" loading="lazy">`).join("")}</div>` : ""}${report.status === "active" ? `<button class="btn secondary" id="cancel-report">Cancel this report</button>` : ""}</div><h2 class="subheading" id="report-matches-heading" tabindex="-1">${report.status === "active" ? "Possible matches" : "Report closed"}</h2><p class="muted">${DEMO ? "Demo suggestions use the sample category. They do not run the matching service." : "Review each item carefully. A suggestion is not proof of ownership."}</p><div class="item-grid compact" id="report-matches">${matches.length ? matches.map(matchCard).join("") : emptyMatches}</div>`,
     );
     bindSaves();
+    document.querySelectorAll("[data-remove-match]").forEach((button) => {
+      button.onclick = () => {
+        const matchId = Number(button.dataset.removeMatch);
+        const match = matches.find((row) => Number(row.match_id) === matchId);
+        if (!match) return;
+        confirmDialog(
+          "Remove this suggestion?",
+          `Remove “${match.title}” from this report’s suggestions? The found item stays in the catalog. Matching updates may suggest it again.`,
+          "Remove suggestion",
+          async () => {
+            await api(`public/lost-reports/${Number(id)}/matches/${matchId}`, {
+              method: "DELETE",
+            });
+            button.closest(".suggested-match").remove();
+            const grid = $("#report-matches");
+            if (!grid.querySelector(".suggested-match"))
+              grid.innerHTML = emptyMatches;
+            modalReturnFocus =
+              grid.querySelector("[data-remove-match]") ||
+              $("#report-matches-heading");
+            toast("Suggestion removed. Your report remains active.");
+          },
+          false,
+        );
+      };
+    });
     if ($("#cancel-report"))
       $("#cancel-report").onclick = () =>
         confirmDialog(

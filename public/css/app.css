@@ -4389,3 +4389,18 @@ dialog .btn {
   background: #fa7e9e;
   color: #211322;
 }
+
+.suggested-match {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+.suggested-match .item-card {
+  flex: 1;
+}
+.remove-match {
+  width: 100%;
+  min-height: 44px;
+  white-space: normal;
+}

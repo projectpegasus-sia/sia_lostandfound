@@ -695,6 +695,26 @@ export async function demoRequest(path, { method = "GET", body } = {}) {
     save();
     return { message: "Report cancelled." };
   }
+  if (
+    (match = route.match(/^lost-reports\/(\d+)\/matches\/(\d+)$/)) &&
+    method === "DELETE"
+  ) {
+    const report = find(db.reports, "lost_report_id", match[1]);
+    if (report.user_id !== 1) fail("Report not found.", 404);
+    const matchId = Number(match[2]);
+    report.dismissed_match_ids ||= [];
+    const candidate = db.items.find(
+      (item) =>
+        item.item_id === matchId &&
+        item.status === "unclaimed" &&
+        item.category_id === Number(report.category_id),
+    );
+    if (!candidate || report.dismissed_match_ids.includes(matchId))
+      fail("Potential match not found.", 404);
+    report.dismissed_match_ids.push(matchId);
+    save();
+    return { message: "Potential match removed successfully." };
+  }
   if ((match = route.match(/^lost-reports\/(\d+)\/matches$/))) {
     const r = find(db.reports, "lost_report_id", match[1]);
     if (r.user_id !== 1) fail("Report not found.", 404);
@@ -704,7 +724,8 @@ export async function demoRequest(path, { method = "GET", body } = {}) {
             .filter(
               (x) =>
                 x.status === "unclaimed" &&
-                x.category_id === Number(r.category_id),
+                x.category_id === Number(r.category_id) &&
+                !(r.dismissed_match_ids || []).includes(x.item_id),
             )
             .map((x) => ({ ...x, match_id: x.item_id, semantic_score: 0.82 })),
         )

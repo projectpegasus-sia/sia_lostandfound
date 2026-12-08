@@ -28,6 +28,7 @@ The demo uses sample records stored in your browser. It does not send messages o
 - Catalog filters that survive navigation/reload, saved finds, and item details with multiple-photo thumbnails
 - Student sign-in, registration, password-reset screens and sign-out
 - Lost-report wizard, photo validation, matching suggestions and cancellation confirmation
+- Individual suggested-match removal from My lost reports, with confirmation, retry handling and persistence; the report and catalog item remain available
 - Ownership claims, evidence, statuses and pickup instructions
 - Notifications and profile editing
 - Unread notification badge on the header icon, updated on navigation, every 30 seconds while visible, on tab focus, and after marking notifications read; counts above 99 display as `99+`
