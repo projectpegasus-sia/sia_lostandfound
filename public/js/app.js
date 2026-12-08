@@ -1143,7 +1143,7 @@ function motion() {
 async function enhanceLanding() {
   const board = $(".hero-board");
   if (board) {
-    board.innerHTML = `<div class="hero-scene"><img class="hero-scene-image" src="assets/campus-still-life.png" alt="Sage bottle, leather wallet, headphones, notebook and keys arranged on maroon display platforms" width="1536" height="1024" fetchpriority="high"><div class="hero-ambient-light" aria-hidden="true"></div><div class="hero-rim-light" aria-hidden="true"></div><span class="scene-label">Little things. Real stories.</span><span class="scene-ticket">${icon("shield")} Kept safe. Until it’s yours again.</span></div>`;
+    board.innerHTML = `<div class="hero-scene"><img class="hero-scene-image" src="assets/campus-still-life.png" alt="Sage bottle, leather wallet, headphones, notebook and keys arranged on maroon display platforms" width="1536" height="1024" fetchpriority="high"><div class="hero-ambient-light" aria-hidden="true"></div><span class="scene-label">Little things. Real stories.</span><span class="scene-ticket">${icon("shield")} Kept safe. Until it’s yours again.</span></div>`;
     board.classList.add("rich-board");
     board.classList.remove("fade-in");
   }

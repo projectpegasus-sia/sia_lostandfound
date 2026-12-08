@@ -3394,7 +3394,8 @@ dialog .btn {
     ),
     linear-gradient(115deg, transparent 40%, #ffe5ce18 51%, transparent 63%);
   mix-blend-mode: screen;
-  animation: ambient-light-sweep 16s ease-in-out infinite alternate;
+  animation: ambient-light-sweep 18s cubic-bezier(0.45, 0, 0.55, 1) infinite
+    alternate;
   will-change: transform, opacity;
 }
 .motion-toggle {
@@ -3442,13 +3443,17 @@ dialog .btn {
   }
 }
 @keyframes ambient-light-sweep {
-  from {
+  0% {
     opacity: 0.24;
-    transform: translateX(-5%) translateY(-1%);
+    transform: translate(-8%, 1%) rotate(-2deg);
   }
-  to {
+  50% {
+    opacity: 0.4;
+    transform: translate(-1%, -2%) rotate(0deg);
+  }
+  100% {
     opacity: 0.55;
-    transform: translateX(5%) translateY(2%);
+    transform: translate(7%, 1%) rotate(2deg);
   }
 }
 @media (max-width: 1100px) and (min-width: 761px) {
@@ -3678,65 +3683,6 @@ dialog .btn {
   .photo-thumbnail img {
     width: 56px;
     height: 56px;
-  }
-}
-/* Richer studio lighting: two slow, independent light passes, clear of the copy. */
-.hero-ambient-light {
-  inset: -25%;
-  background:
-    radial-gradient(
-      ellipse at 68% 26%,
-      #ffe4a899 0%,
-      #ffba8052 16%,
-      transparent 43%
-    ),
-    linear-gradient(112deg, transparent 40%, #ffecc43d 51%, transparent 63%);
-  mix-blend-mode: screen;
-  animation: studio-key-light 12s ease-in-out infinite alternate;
-  opacity: 0.7;
-}
-.hero-rim-light {
-  position: absolute;
-  inset: -18%;
-  z-index: 1;
-  pointer-events: none;
-  background:
-    radial-gradient(
-      ellipse at 83% 64%,
-      #f0a5d375 0%,
-      #cc6caa38 24%,
-      transparent 47%
-    ),
-    linear-gradient(136deg, transparent 48%, #fac4e22b 61%, transparent 73%);
-  mix-blend-mode: screen;
-  animation: studio-rim-light 17s ease-in-out infinite alternate;
-  will-change: transform, opacity;
-}
-.hero-board[data-motion="paused"] .hero-rim-light {
-  animation-play-state: paused;
-}
-@keyframes studio-key-light {
-  0% {
-    opacity: 0.48;
-    transform: translate(-7%, -2%) rotate(-5deg) scale(1);
-  }
-  55% {
-    opacity: 0.88;
-    transform: translate(3%, 2%) rotate(2deg) scale(1.06);
-  }
-  100% {
-    opacity: 0.62;
-    transform: translate(8%, -1%) rotate(5deg) scale(1.03);
-  }
-}
-@keyframes studio-rim-light {
-  from {
-    opacity: 0.35;
-    transform: translate(6%, 2%) scale(0.98);
-  }
-  to {
-    opacity: 0.74;
-    transform: translate(-5%, -3%) scale(1.08);
   }
 }
 /* Interior-page hierarchy and reusable surfaces. */
@@ -4186,10 +4132,7 @@ dialog .btn {
     height: 18px;
   }
   .hero-ambient-light {
-    animation-duration: 15s;
-  }
-  .hero-rim-light {
-    animation-duration: 20s;
+    animation-duration: 22s;
   }
   [data-theme="dark"] .auth-intro {
     background: none;
@@ -4209,12 +4152,6 @@ dialog .btn {
   .hero-ambient-light {
     animation: none !important;
     transform: none !important;
-    opacity: 0.48;
-  }
-  .hero-rim-light {
-    animation: none !important;
-    transform: none !important;
-    opacity: 0.3;
-    will-change: auto;
+    opacity: 0.25;
   }
 }

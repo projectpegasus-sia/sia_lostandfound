@@ -47,7 +47,7 @@ Fixes and improvements in this pass:
 
 ## Lighting animation checks
 
-The richer-lighting pass checks independent warm key-light and rose rim-light animation, confirms that the pause control also pauses the new layer, and verifies a static reduced-motion fallback. The hero keeps its text and action area under a steady contrast gradient. Seven updated dark-mode screenshots were captured, including the hero lighting and desktop/mobile catalog, report and staff inventory views. Real-device frame-rate profiling remains unverified.
+The latest lighting refinement restores the original single soft gradient and removes the stronger rim-light layer at the user's request. Its three-point sweep runs for 18 seconds on desktop and 22 seconds on mobile. Seventeen focused checks passed: original gradient colors, bounded opacity (0.24–0.55), distinct animation positions, pause/play, reduced motion, responsive layouts and homepage accessibility scans in both themes. A screenshot was reviewed at the brightest animation position to check that object detail remains clear. Real-device frame-rate profiling remains unverified.
 
 ## Dark-mode checks
 

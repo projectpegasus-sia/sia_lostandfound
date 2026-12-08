@@ -40,9 +40,9 @@ The header's moon/sun button switches the entire front end between light and dar
 
 Dark mode uses a plum-black base (`#17131d`), layered panels (`#211b28` / `#282330`), pale text (`#f4eef4`), softer secondary text (`#bbaec3`), and pink brand accents (`#f2a6c8`). Primary buttons retain a darker maroon fill for white-text contrast. Product photographs retain their original colors. Forms, validation messages, status badges, dialogs, student navigation, staff tables, empty states and notifications each have explicit dark treatments.
 
-### Richer lighting and interior pages
+### Soft lighting and interior pages
 
-The hero has two independent light layers: a warm key light with a 12-second cycle and a rose rim light with a 17-second cycle. Their movement and opacity are deliberately visible over the objects, while the copy remains under its steady contrast gradient. Pause/play stops the scene and both light layers together; reduced-motion settings make all lighting static, and offscreen/hidden-tab pausing remains in effect.
+The hero retains its original soft light gradient. Its animation follows a smoother three-point diagonal sweep with a slight rotation, over an 18-second alternating cycle (22 seconds on mobile). The stronger key/rim layers were removed at the user request so the original object colors and material detail remain clear. Pause/play stops the scene and light together; reduced-motion makes the light static, and offscreen/hidden-tab pausing remains in effect.
 
 Catalog tools and staff search sit in defined panels. Account-page headings use coordinated subtle backgrounds, item cards have clearer borders and hover depth, detail copy has its own reading surface, and form guidance panels share the same visual system. These are presentation changes; data and backend behavior are unchanged.
 
@@ -50,7 +50,7 @@ The implementation applies the installed `figma-prototype-pro` workflow (concept
 
 PUP-SPOT is a friendly campus recovery desk: recognizable everyday belongings, a calm directory, and carefully separated student and staff workspaces. Tone: warm, clear, trustworthy; never corporate stock imagery.
 
-The landing page uses an original, full-width studio still life as its signature moment. Clickable item markers were removed at the user�s request; gentle scene movement and a soft lighting sweep provide motion instead. A visible pause control stops both. Quiet mint, lilac and stone surfaces frame the item catalog; deeper maroon anchors primary actions and the staff desk. Sections move from white into subtle color gradients so the page has rhythm without competing with its content.
+The landing page uses an original, full-width studio still life as its signature moment. Clickable item markers were removed at the user's request; gentle scene movement and a soft lighting sweep provide motion instead. A visible pause control stops both. Quiet mint, lilac and stone surfaces frame the item catalog; deeper maroon anchors primary actions and the staff desk. Sections move from white into subtle color gradients so the page has rhythm without competing with its content.
 
 | Token      | Value / role                                                                                                             |
 | ---------- | ------------------------------------------------------------------------------------------------------------------------ |
@@ -73,7 +73,7 @@ The landing page uses an original, full-width studio still life as its signature
 | ------------------------------------------- | -------------------------------- | ----------------------------------------------------------- | ---------------------------------------------------------------- | --------------------------------------------------- |
 | Hero copy and scene                         | Page entry                       | Introduce the recovery board                                | Short opacity / transform entrance; no layout animation          | No entrance animation                               |
 | Item scene                                  | Page entry                       | Gently move the photographed belongings as one scene        | Bounded transform-only drift, 14s alternating cycle              | Static image                                        |
-| Ambient lighting                            | Page entry                       | Add depth without moving the text or buttons                | Slow gradient-layer transform / opacity, 16s cycle               | Static light                                        |
+| Ambient lighting                            | Page entry                       | Add depth without moving the text or buttons                | Slow gradient-layer transform / opacity, 18s cycle (22s mobile)  | Static light                                        |
 | Pause / Play motion                         | Click / Enter                    | Pause or resume both scene and lighting                     | Animation play state; no layout change                           | Motion off                                          |
 | Catalog cards / process / CTA               | Enter viewport                   | Reveal once, then unobserve                                 | 550ms opacity / 16px transform; 55ms bounded stagger             | Always visible                                      |
 | Header / scroll line                        | Scroll                           | Add subtle header depth and show page progress              | Passive scroll handler; at most one requestAnimationFrame update | Progress remains functional; no autonomous movement |
