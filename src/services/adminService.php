@@ -194,4 +194,34 @@ class AdminService {
             'admin' => $this->adminRepository->getById($adminId)
         ];
     }
+
+    public function deleteAdmin(int $adminId, int $actingAdminId): array {
+        $admin = $this->adminRepository->getById($adminId);
+        if (!$admin) {
+            http_response_code(404);
+            return ['message' => 'Administrator not found.'];
+        }
+
+        if ($adminId === $actingAdminId) {
+            http_response_code(400);
+            return ['message' => 'You cannot delete your own administrator account.'];
+        }
+
+        if (
+            $admin['role'] === 'super_admin' &&
+            $this->adminRepository->countByRole('super_admin') <= 1
+        ) {
+            http_response_code(400);
+            return ['message' => 'At least one Super Admin account must remain.'];
+        }
+
+        $success = $this->adminRepository->delete($adminId);
+
+        if (!$success) {
+            http_response_code(500);
+            return ['message' => 'Failed to delete administrator.'];
+        }
+
+        return ['message' => 'Administrator deleted successfully.'];
+    }
 }

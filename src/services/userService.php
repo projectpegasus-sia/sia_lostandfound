@@ -461,4 +461,50 @@ class UserService {
 
         return null;
     }
+
+    public function deleteUser(int $userId): array {
+        $user = $this->userRepository->getById($userId);
+        if (!$user) {
+            http_response_code(404);
+            return ['message' => 'User not found.'];
+        }
+
+        $storageKeys = [];
+
+        $studentIdImage = $this->userRepository->getStudentIdImage($userId);
+        if ($studentIdImage && !empty($studentIdImage['storage_key'])) {
+            $storageKeys[] = $studentIdImage['storage_key'];
+        }
+
+        $storageKeys = array_merge(
+            $storageKeys,
+            $this->userRepository->getLostReportImageKeys($userId),
+            $this->userRepository->getClaimImageKeys($userId),
+            $this->userRepository->getClaimEvidenceImageKeys($userId)
+        );
+
+        try {
+            $this->connection->beginTransaction();
+            $success = $this->userRepository->delete($userId);
+            if (!$success) {
+                $this->connection->rollBack();
+                http_response_code(500);
+                return ['message' => 'Failed to delete user.'];
+            }
+            $this->connection->commit();
+        } catch (Throwable $error) {
+            if ($this->connection->inTransaction()) {
+                $this->connection->rollBack();
+            }
+            error_log($error->getMessage());
+            http_response_code(500);
+            return ['message' => 'Failed to delete user.'];
+        }
+
+        if (!empty($storageKeys)) {
+            $this->imageService->deleteStoredFiles($storageKeys);
+        }
+
+        return ['message' => 'Student account deleted successfully.'];
+    }
 }

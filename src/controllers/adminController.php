@@ -127,6 +127,18 @@ class AdminController {
             return;
         }
 
+        if ($method === 'DELETE' && preg_match('#^/api/admin/admins/([0-9]+)$#', $path, $adminRoute)) {
+            $roleError = SessionUtils::requireAdmin(['super_admin']);
+            if ($roleError) {
+                echo json_encode($roleError);
+                return;
+            }
+
+            $adminId = (int) $adminRoute[1];
+            echo json_encode($this->adminService->deleteAdmin($adminId, SessionUtils::currentAdminId()));
+            return;
+        }
+
 
         // Settings endpoints-------------------------------------
         if ($method === 'GET' && $path === '/api/admin/settings') {
@@ -194,6 +206,18 @@ class AdminController {
 
         if ($method === 'GET' && preg_match('#^/api/admin/users/([0-9]+)$#', $path, $userRoute)) {
             echo json_encode($this->userService->getUserWithStudentId((int) $userRoute[1]));
+            return;
+        }
+
+        if ($method === 'DELETE' && preg_match('#^/api/admin/users/([0-9]+)$#', $path, $userRoute)) {
+            $roleError = SessionUtils::requireAdmin(['super_admin']);
+            if ($roleError) {
+                echo json_encode($roleError);
+                return;
+            }
+
+            $userId = (int) $userRoute[1];
+            echo json_encode($this->userService->deleteUser($userId));
             return;
         }
 

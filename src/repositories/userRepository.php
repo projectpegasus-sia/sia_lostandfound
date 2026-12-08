@@ -209,4 +209,44 @@ class UserRepository {
         $stmt->execute(['userId' => $userId]);
         return $stmt->fetch(PDO::FETCH_ASSOC);
     }
+
+    public function delete(int $userId): bool {
+        $stmt = $this->connection->prepare('DELETE FROM users WHERE user_id = :userId');
+        $stmt->execute(['userId' => $userId]);
+        return $stmt->rowCount() > 0;
+    }
+
+    public function getLostReportImageKeys(int $userId): array {
+        $stmt = $this->connection->prepare(
+            'SELECT lri.storage_key
+            FROM lost_report_images lri
+            INNER JOIN lost_reports lr ON lri.report_id = lr.lost_report_id
+            WHERE lr.user_id = :userId'
+        );
+        $stmt->execute(['userId' => $userId]);
+        return array_column($stmt->fetchAll(PDO::FETCH_ASSOC), 'storage_key');
+    }
+
+    public function getClaimImageKeys(int $userId): array {
+        $stmt = $this->connection->prepare(
+            'SELECT ci.storage_key
+            FROM claim_images ci
+            INNER JOIN claims c ON ci.claim_id = c.claim_id
+            WHERE c.user_id = :userId'
+        );
+        $stmt->execute(['userId' => $userId]);
+        return array_column($stmt->fetchAll(PDO::FETCH_ASSOC), 'storage_key');
+    }
+
+    public function getClaimEvidenceImageKeys(int $userId): array {
+        $stmt = $this->connection->prepare(
+            'SELECT cei.storage_key
+            FROM claim_evidence_images cei
+            INNER JOIN claim_evidence ce ON cei.evidence_id = ce.evidence_id
+            INNER JOIN claims c ON ce.claim_id = c.claim_id
+            WHERE c.user_id = :userId'
+        );
+        $stmt->execute(['userId' => $userId]);
+        return array_column($stmt->fetchAll(PDO::FETCH_ASSOC), 'storage_key');
+    }
 }
