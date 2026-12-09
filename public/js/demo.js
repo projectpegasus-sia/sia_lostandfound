@@ -104,6 +104,7 @@ const rows = [
 function seed() {
   return {
     version: 1,
+    removed_user_ids: [],
     user: { ...user },
     items: rows.map((r, i) => ({
       item_id: i + 1,
@@ -248,6 +249,28 @@ const find = (list, key, id) =>
 const nextId = (list, key) =>
   Math.max(0, ...list.map((x) => Number(x[key]))) + 1;
 const clone = (x) => structuredClone(x);
+const isRemovedUser = (id) =>
+  (db.removed_user_ids || []).some((x) => Number(x) === Number(id));
+const studentRecords = () => {
+  const merged = [db.user, ...db.registrations];
+  return merged
+    .filter(
+      (record, index) =>
+        merged.findIndex((x) => x.user_id === record.user_id) === index,
+    )
+    .filter((record) => !isRemovedUser(record.user_id))
+    .map((record) => ({
+      user_id: record.user_id,
+      full_name: record.full_name,
+      student_number: record.student_number,
+      email: record.email || "",
+      phone_number: record.phone_number || "",
+      default_contact_pref: record.default_contact_pref || "email",
+      registration_status: record.registration_status || "approved",
+      created_at: record.created_at || "2026-12-01T09:00:00+08:00",
+      student_id_image: record.student_id_image || null,
+    }));
+};
 const uploadedPhotos = new Map();
 const withPhoto = (item) => ({
   ...item,
@@ -304,6 +327,8 @@ export async function demoRequest(path, { method = "GET", body } = {}) {
       save();
       return { admin: clone(sessions.admin) };
     }
+    if (isRemovedUser(db.user.user_id))
+      fail("The sign-in details are incorrect. Try again.", 401);
     if (
       ![
         user.email,
@@ -346,7 +371,7 @@ export async function demoRequest(path, { method = "GET", body } = {}) {
   if (route === "auth/forgot-password")
     return {
       message:
-        "If an approved account matches, a reset code has been sent. Demo mode does not send email or SMS.",
+        "If an approved account matches, a reset code would be sent to the email address or mobile number saved on that account. Demo mode does not send email or SMS.",
     };
   if (route === "auth/reset-password")
     fail(
@@ -363,8 +388,14 @@ export async function demoRequest(path, { method = "GET", body } = {}) {
     !/^(auth\/me|registration-requests|users)/.test(route)
   )
     fail("Your account reviewer role cannot access this workspace.", 403);
-  if (route === "auth/me")
+  if (route === "auth/me") {
+    if (scope === "public" && isRemovedUser(db.user.user_id)) {
+      delete sessions.student;
+      save();
+      fail("Sign in with an approved student account to continue.", 401);
+    }
     return clone(scope === "admin" ? sessions.admin : db.user);
+  }
   if (scope === "admin" && /^(admins)(\/|$)/.test(route)) {
     if (sessions.admin.role !== "super_admin")
       fail(
@@ -768,8 +799,31 @@ export async function demoRequest(path, { method = "GET", body } = {}) {
     save();
     return { message: "Registration reviewed." };
   }
-  if ((match = route.match(/^users\/(\d+)$/)))
-    return clone(find(db.registrations, "user_id", match[1]));
+  if (route === "users" && method === "GET") return clone(studentRecords());
+  if ((match = route.match(/^users\/(\d+)$/))) {
+    const userId = Number(match[1]);
+    if (method === "DELETE") {
+      if (sessions.admin.role !== "super_admin")
+        fail("Only a Super Administrator can delete student accounts.", 403);
+      const record = studentRecords().find((x) => x.user_id === userId);
+      if (!record) fail("Student account not found.", 404);
+      db.registrations = db.registrations.filter((x) => x.user_id !== userId);
+      db.claims = db.claims.filter((x) => x.user_id !== userId);
+      db.reports = db.reports.filter((x) => x.user_id !== userId);
+      db.notifications = db.notifications.filter((x) => x.user_id !== userId);
+      if (userId === db.user.user_id) {
+        db.removed_user_ids ||= [];
+        if (!db.removed_user_ids.includes(userId))
+          db.removed_user_ids.push(userId);
+        delete sessions.student;
+      }
+      save();
+      return { message: "Student account deleted successfully." };
+    }
+    const record = studentRecords().find((x) => x.user_id === userId);
+    if (!record) fail("Student account not found.", 404);
+    return clone(record);
+  }
   fail("This action is not available in the front-end demo.", 404);
 }
 export function resetDemo() {
