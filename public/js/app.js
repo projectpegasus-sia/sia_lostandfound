@@ -122,6 +122,8 @@ function toast(text) {
 }
 const badge = (status) =>
   `<span class="badge ${esc(status)}">${esc({ unclaimed: "Awaiting owner", pending: "Under review", approved: "Approved for pickup", rejected: "Not approved", active: "Active", cancelled: "Cancelled", claimed: "Reunited", archived: "Archived", read: "Read", unread: "New" }[status] || status)}</span>`;
+const registrationBadge = (status) =>
+  `<span class="badge ${esc(status)}">${esc({ pending: "Pending review", approved: "Approved", rejected: "Rejected" }[status] || status)}</span>`;
 const empty = (title, copy, action = "") =>
   `<div class="empty-state">${icon("search")}<h3>${esc(title)}</h3><p>${esc(copy)}</p>${action}</div>`;
 const statusMessage =
@@ -160,7 +162,7 @@ function header() {
   const mobileLinks = document.createElement("div");
   mobileLinks.className = "mobile-account";
   mobileLinks.innerHTML = isStaff
-    ? `${admin.role === "super_admin" ? '<a href="#staff/accounts">Admin accounts</a><a href="#staff/settings">Settings</a>' : ""}<button class="btn ghost" data-signout="admin">Sign out of campus desk</button>`
+    ? `${admin.role !== "ac_reviewer" ? '<a href="#staff/students">Student accounts</a>' : ""}${admin.role === "super_admin" ? '<a href="#staff/accounts">Admin accounts</a><a href="#staff/settings">Settings</a>' : ""}<button class="btn ghost" data-signout="admin">Sign out of campus desk</button>`
     : student
       ? '<a href="#profile">My profile</a><a href="#reports">My lost reports</a><a href="#claims">My claims</a>'
       : '<a href="#login">Sign in</a><a href="#register">Create an account</a>';
@@ -389,9 +391,9 @@ function forgotPage(reset = false) {
   formPanel(
     reset ? "Set a new password." : "Let’s get you back in.",
     reset
-      ? "Enter the six-digit code sent to your email or phone. Codes expire in 10 minutes."
-      : "Enter your email or student number to request a reset code.",
-    `<form id="reset-form">${reset ? field("token", "Reset code", "text", "", 'required pattern="[0-9]{6}" inputmode="numeric" maxlength="6" autocomplete="one-time-code"') + field("password", "New password", "password", "", 'required minlength="8" autocomplete="new-password"') + field("confirm_password", "Confirm password", "password", "", 'required autocomplete="new-password"') : field("identifier", "Email or student number", "text", "", 'required autocomplete="username"')}${DEMO ? '<div class="notice">This front-end demo does not send reset codes or change passwords. Use Demo123! for the sample account.</div>' : ""}${statusMessage}${submit(reset ? "Reset password" : "Request reset code")}<p class="form-bottom"><a href="#login">Back to sign in</a>${reset ? "" : ' · <a href="#reset-password">Already have a code?</a>'}</p></form>`,
+      ? "Enter the six-digit code sent to the email address or mobile number saved on your account. Codes expire in 10 minutes."
+      : "Enter the email address or student number on your account. We’ll send a reset code to the contact method saved there: your email or mobile number.",
+    `<form id="reset-form">${reset ? field("token", "Reset code", "text", "", 'required pattern="[0-9]{6}" inputmode="numeric" maxlength="6" autocomplete="one-time-code"') + field("password", "New password", "password", "", 'required minlength="8" autocomplete="new-password"') + field("confirm_password", "Confirm password", "password", "", 'required autocomplete="new-password"') : field("identifier", "Email or student number", "text", "", 'required autocomplete="username"') + '<p class="field-hint">The reset code is sent to the account’s preferred contact method. Check the email address or mobile number saved on the account.</p>'}${DEMO ? '<div class="notice">This front-end demo does not send reset codes or change passwords. Use Demo123! for the sample account.</div>' : ""}${statusMessage}${submit(reset ? "Reset password" : "Request reset code")}<p class="form-bottom"><a href="#login">Back to sign in</a>${reset ? "" : ' · <a href="#reset-password">Already have a code?</a>'}</p></form>`,
   );
   bindForm($("#reset-form"), async (data) => {
     const result = await api(
@@ -403,7 +405,7 @@ function forgotPage(reset = false) {
       toast(result.message);
     } else {
       const el = $(".form-status");
-      el.textContent = result.message;
+      el.textContent = `${result.message} Check the email address or mobile number saved on that account; the code goes to its preferred contact method.`;
       el.classList.add("success");
     }
   });
@@ -941,6 +943,7 @@ function staffNav() {
         ["staff/inventory", "Found item inventory", "search"],
         ["staff/claims", "Ownership claims", "shield"],
         ["staff/registrations", "Registration review", "user"],
+        ["staff/students", "Student accounts", "user"],
         ...(admin?.role === "super_admin"
           ? [
               ["staff/accounts", "Admin accounts", "user"],
@@ -1151,6 +1154,95 @@ async function staffAccountsPage(id = "") {
   filter();
 }
 
+async function staffStudentsPage(id = "") {
+  const records = await api("admin/users");
+  if (!Array.isArray(records))
+    throw Error("Student accounts could not be loaded.");
+
+  if (id) {
+    const record = await api(`admin/users/${id}`);
+    const preferredContact =
+      record.default_contact_pref === "sms" ? "SMS" : "Email";
+    const canDelete = admin.role === "super_admin";
+    workspace(
+      heading(
+        record.full_name,
+        record.student_number,
+        '<a class="text-link" href="#staff/students">← All student accounts</a>',
+      ) +
+        `<section class="panel record-detail"><div class="actions">${registrationBadge(record.registration_status)}${record.registration_status === "pending" ? `<a class="text-link" href="#staff/registrations/${esc(id)}">Review registration</a>` : ""}</div><dl class="account-facts"><div><dt>Student number</dt><dd>${esc(record.student_number)}</dd></div><div><dt>Account ID</dt><dd>${esc(record.user_id)}</dd></div><div><dt>Email address</dt><dd>${esc(record.email || "Not provided")}</dd></div><div><dt>Mobile number</dt><dd>${esc(record.phone_number || "Not provided")}</dd></div><div><dt>Preferred contact</dt><dd>${esc(preferredContact)}</dd></div><div><dt>Registered</dt><dd>${formatDate(record.created_at)}</dd></div></dl><h3>Student ID</h3>${record.student_id_image?.url ? `<img class="student-id" src="${imageSource(record.student_id_image.url)}" alt="Student ID for ${esc(record.full_name)}">` : `<div class="notice">${DEMO ? "The sample student has no stored ID image." : "No student ID image is on file for this account."}</div>`}${canDelete ? `<h3>Delete this student account</h3><p class="muted">The account, its lost reports, notifications, and claim history will be removed. Found items this student already claimed stay marked as claimed.</p><div class="actions"><button class="btn danger" id="delete-student">Delete account</button></div>` : '<p class="muted">Only a Super Administrator can delete student accounts.</p>'}</section>`,
+      true,
+    );
+    if (canDelete)
+      $("#delete-student").onclick = () =>
+        confirmDialog(
+          "Delete student account?",
+          `Delete ${record.full_name} (${record.student_number})? This permanently removes the account, its lost reports, notifications, and claim history. Found items this student already claimed stay marked as claimed.`,
+          "Delete account",
+          async () => {
+            await api(`admin/users/${id}`, { method: "DELETE" });
+            go("staff/students");
+            toast("Student account deleted. Claimed items remain claimed.");
+          },
+        );
+    return;
+  }
+
+  workspace(
+    heading(
+      "Student accounts",
+      "Every registered student account, from first sign-up to approved access.",
+    ) +
+      `<div class="inventory-tools"><div class="filters"><label class="search">${icon("search")}<input id="student-search" type="search" aria-label="Search student accounts" placeholder="Search a name, student number, or email"></label><select id="student-status" aria-label="Filter by registration status"><option value="">Every status</option><option value="approved">Approved</option><option value="pending">Pending review</option><option value="rejected">Rejected</option></select></div><div class="results-toolbar"><p class="results-summary" id="student-account-count" role="status"></p><button class="clear-filters" id="clear-student-filters" hidden>Clear filters</button></div></div><div id="student-account-list" class="record-list"></div>`,
+    true,
+  );
+  const filter = () => {
+    const query = $("#student-search").value.trim().toLowerCase();
+    const status = $("#student-status").value;
+    const found = records.filter(
+      (x) =>
+        (!status || x.registration_status === status) &&
+        (!query ||
+          [x.full_name, x.student_number, x.email, x.phone_number].some(
+            (value) =>
+              String(value || "")
+                .toLowerCase()
+                .includes(query),
+          )),
+    );
+    $("#student-account-count").textContent =
+      `${found.length} ${found.length === 1 ? "student account" : "student accounts"}`;
+    $("#student-account-list").innerHTML = found.length
+      ? found
+          .map(
+            (x) =>
+              `<article class="panel admin-account-card"><span class="record-icon">${icon("user")}</span><div class="admin-account-summary"><h2>${esc(x.full_name)}</h2><p>${esc(x.student_number)} ${registrationBadge(x.registration_status)}</p><small class="muted">${esc(x.email || "No email on file")}${x.phone_number ? " · " + esc(x.phone_number) : ""} · Joined ${formatDate(x.created_at)}</small></div><div class="actions"><a class="btn secondary" href="#staff/students/${esc(x.user_id)}" aria-label="View ${esc(x.full_name)}">View account</a></div></article>`,
+          )
+          .join("")
+      : empty(
+          "No student accounts found.",
+          "Try a different name, student number, email, or status.",
+          '<button class="btn secondary" id="reset-student-search">Clear filters</button>',
+        );
+    $("#clear-student-filters").hidden = !query && !status;
+    const reset = $("#reset-student-search");
+    if (reset)
+      reset.onclick = () => {
+        $("#student-search").value = "";
+        $("#student-status").value = "";
+        filter();
+      };
+  };
+  $("#student-search").oninput = filter;
+  $("#student-status").onchange = filter;
+  $("#clear-student-filters").onclick = () => {
+    $("#student-search").value = "";
+    $("#student-status").value = "";
+    filter();
+  };
+  filter();
+}
+
 async function staffSettingsPage() {
   if (admin.role !== "super_admin") {
     workspace(
@@ -1330,6 +1422,10 @@ async function staffPage(section = "", id = "") {
   if (!(await requireStaff())) return;
   if (admin.role === "ac_reviewer" && section !== "registrations") {
     go("staff/registrations");
+    return;
+  }
+  if (section === "students") {
+    await staffStudentsPage(id);
     return;
   }
   if (section === "accounts") {
